@@ -168,7 +168,7 @@
   const GIRO = window.AXIA_MAC_GIRO;
   const MAC = { ancho: GIRO.ancho, alto: GIRO.alto, esquinas: GIRO.esquinas[0] };
   const ULTIMO_GIRO = GIRO.esquinas.length - 1;
-  const rutaGiro = (i) => (window.AXIA_GIRO_IMGS ? window.AXIA_GIRO_IMGS[i] : `img/giro-${String(i).padStart(3, '0')}.webp?v=202611280133`);
+  const rutaGiro = (i) => (window.AXIA_GIRO_IMGS ? window.AXIA_GIRO_IMGS[i] : `img/giro-${String(i).padStart(3, '0')}.webp?v=202612011349`);
   let esquinasActuales = MAC.esquinas;
   const seccionArq = $('#arquitectura');
   const mac = $('#mac');
@@ -545,11 +545,12 @@
   });
 
   /* ---------- 7. Formulario de contacto ---------- */
-  // GitHub Pages no ejecuta PHP (contacto.php devolvía 405). 28/11:
-  // - Con clave de Web3Forms, el contacto llega por correo a contacto@axia.company (ImprovMX → Gmail de Axia).
-  // - Sin clave, o si el envío falla, se abre WhatsApp con el mensaje ya escrito: el cliente solo le da a enviar.
-  //   (FormSubmit se descartó: su certificado no era válido y el navegador bloqueaba el envío.)
-  const CLAVE_WEB3FORMS = '';   // la clave que Web3Forms manda por correo a contacto@axia.company
+  // GitHub Pages no ejecuta PHP (contacto.php devolvía 405).
+  // 01/12: el contacto va a un Apps Script de Pau (projects/libreta-recordatorio/Formulario.js), gratis:
+  // manda un correo a contacto@axia.company y lo apunta en la pestaña «Contactos web».
+  // Si el envío falla, se ofrece WhatsApp con el mensaje ya escrito.
+  //   (FormSubmit se descartó: su certificado no era válido. Web3Forms pedía abrir cuenta.)
+  const ENVIO_FORMULARIO = 'https://script.google.com/macros/s/AKfycbyCCKYjh_mvY38UfEWJqTz6py-Gq9hw6hrjL3aktUj4_W5zPDyl2ZsfKqaLnonJnQ9A/exec';
   const form = $('#formulario');
   const aviso = $('.formulario__estado', form);
   const botonEnviar = $('button[type="submit"]', form);
@@ -574,25 +575,17 @@
     const porWhatsApp = 'https://wa.me/34684483549?text=' + encodeURIComponent(texto);
     const enlaceWhatsApp = `<a href="${porWhatsApp}" target="_blank" rel="noopener">Abrir WhatsApp con tu mensaje</a>`;
 
-    if (!CLAVE_WEB3FORMS) {
-      // Se abre ya, dentro del clic (si se abre más tarde, el navegador lo bloquea)
-      window.open(porWhatsApp, '_blank', 'noopener');
-      avisar(`Te hemos abierto WhatsApp con tu mensaje: solo tienes que darle a enviar. ¿No se ha abierto? ${enlaceWhatsApp}.`, 'ok');
-      return;
-    }
     botonEnviar.disabled = true;
     avisar('Enviando…');
     try {
-      const r = await fetch('https://api.web3forms.com/submit', {
+      // text/plain: petición simple, sin preflight (Apps Script no responde a OPTIONS)
+      const r = await fetch(ENVIO_FORMULARIO, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          access_key: CLAVE_WEB3FORMS, subject: `Nuevo contacto web: ${d.nombre} (${d.negocio})`, from_name: 'Web de Axia', replyto: d.email,
-          Nombre: d.nombre, Email: d.email, 'Teléfono': d.telefono || '—', Negocio: d.negocio, Mensaje: d.mensaje || '—', botcheck: '',
-        }),
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ nombre: d.nombre, email: d.email, telefono: d.telefono || '', negocio: d.negocio, mensaje: d.mensaje || '', web: d.web || '' }),
       });
       const res = await r.json().catch(() => ({}));
-      if (!r.ok || res.success !== true) throw new Error(res.message || 'error');
+      if (!r.ok || res.ok !== true) throw new Error(res.error || 'error');
       form.reset();
       avisar('¡Gracias! Te respondemos en menos de 24 h.', 'ok');
     } catch {
