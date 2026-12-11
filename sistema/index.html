@@ -531,6 +531,8 @@ body.tele .toasts{top:24px;bottom:auto}
 .mic-grande{width:148px;height:148px;border-radius:50%;background:#f5f5f7;color:#0b0b0c;display:grid;place-items:center;position:relative;box-shadow:0 20px 60px rgba(255,255,255,.08)}
 .mic-grande .ic{width:52px;height:52px;stroke-width:1.6}
 .mic-grande.on{background:#ff5b4a;color:#fff}
+.env.luis .adj.msg{color:inherit;font-style:italic;white-space:normal}
+.env.luis .adj.msg svg{color:#25d366}
 .mic-grande.on.espera{background:#3a3a3f;color:#c7c7cc}
 .mic-grande.on.espera:before,.mic-grande.on.espera:after{border-color:#5f5f65}
 .mic-grande.on:before,.mic-grande.on:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #ff5b4a;animation:onda 1.4s ease-out infinite}
@@ -1209,13 +1211,16 @@ const AX={
         {id:'dani',n:'Dani Ortega',ini:'DO',emp:'Tienda de bicicletas',que:'la demo',g:'a',doc:'Demo · panel de clientes',tipo:'web',
          txt:'Hola Dani 👋 Te paso la demo para que la pruebes.',est:'pend'}],
   hoy:[{n:'Marc Ferrer',que:'Factura de noviembre',h:'09:12'},{n:'Irene Costa',que:'Recordatorio de la reunión',h:'10:05'}],
-  espera:[{n:'Sergio Ruiz',que:'Presupuesto',cuando:'Enviado el lunes'},{n:'Núria Vila',que:'Demo',cuando:'Enviada ayer'}]};
+  espera:[{n:'Sergio Ruiz',que:'Presupuesto',cuando:'Enviado el lunes'},{n:'Núria Vila',que:'Demo',cuando:'Enviada ayer'}],
+  /* 11/12, Pau: después de lo de Dani, Luis escribe que quiere mirar una automatización */
+  luis:{n:'Luis Mora',ini:'LM',emp:'Distribuciones Mora',que:'la automatización de las facturas',msg:'¿Podemos mirar lo de la automatización de las facturas?',est:'nada'}};
 const axNom=x=>x.n.split(' ')[0];
 const axFila=x=>`<div class="env" id="env-${x.id}"><div class="ini">${x.ini}</div><div class="txt"><b>${x.n}</b><span>${x.emp}</span></div>
   <div class="adj">${ic(x.tipo==='pdf'?'doc':'portal')}${x.doc}</div>${x.est==='revisar'?'<span class="tag gris">Lo revisas tú</span>':'<span class="tag ambar">Por enviar</span>'}</div>`;
 VISTAS.envios=()=>{
   const p=AX.pend.filter(x=>x.est!=='enviado'),n=p.filter(x=>x.est==='pend').length,rv=p.length-n;
-  return cab('Pendiente de enviar',`${fechaLarga(AHORA)} · ${n?`${n} por enviar`:rv?`${rv} para revisar`:'todo enviado'}`)+`
+  const L=AX.luis,luis=L.est==='nada'?'':`<div class="fila"><div class="t env-lista an"><h3>Mensaje nuevo</h3><div class="env luis" id="env-luis"><div class="ini">${L.ini}</div><div class="txt"><b>${L.n}</b><span>${L.emp}</span></div><div class="adj msg">${ic('wa')}«${L.msg}»</div>${L.est==='respondido'?'<span class="tag gris">Respondido</span>':'<span class="tag verde">Ahora</span>'}</div></div></div>`;
+  return cab('Pendiente de enviar',`${fechaLarga(AHORA)} · ${n?`${n} por enviar`:rv?`${rv} para revisar`:'todo enviado'}`)+luis+`
   <div class="fila"><div class="t env-lista an"><h3>Por enviar</h3>${p.length?p.map(axFila).join(''):'<div class="env-vacio">No te falta nada por enviar ✓</div>'}</div></div>
   <div class="env-grid">
     <div class="t lista an"><h3>Enviado hoy</h3>${AX.hoy.map((x,i)=>`<div class="el" id="hoy-${i}"><div class="ini">${x.n.split(' ').map(s=>s[0]).join('')}</div><div class="txt"><b>${x.n}</b><span>${x.que}</span></div><span class="hora">${x.h}</span><span class="tag verde">${ic('check')}Enviado</span></div>`).join('')}</div>
@@ -1266,7 +1271,23 @@ const HX={
   async retener(id){cerrarIph();const x=AX.pend.find(y=>y.id===id);S.pend=null;axPintar();
     if(x.est==='enviado')return di(`Ya se l${x.g==='a'?'a':'o'} envié antes a ${axNom(x)}.`);
     x.est='revisar';pintar(true);brillar('#env-'+id);
-    await di(`Vale. A ${axNom(x)} no le digo nada: l${x.g} revisas tú.`);},
+    await di(`Vale. A ${axNom(x)} no le digo nada: l${x.g} revisas tú.`);
+    if(AX.luis.est==='nada')await HX.avisoLuis();},
+  /* Espera a que acabe la voz, mantiene sordo el mando (aviso «habla») y entra el WhatsApp de Luis */
+  async avisoLuis(){const L=AX.luis;
+    if(Habla.hablando){await Habla.esperar();Canal.send({tipo:'habla'});await pausa(REDUCIDO?100:700);}else await pausa(REDUCIDO?100:1200);
+    if(L.est!=='nada')return;L.est='nuevo';S.pend={tipo:'axLuis'};axPintar();pintar(true);setTimeout(()=>brillar('#env-luis'),120);
+    toast(L.n,L.msg,'wa',6500);Sfx.play('in');
+    await di(`Ah, y <b>Luis</b> te acaba de escribir: quiere mirar lo de ${L.que}.`);},
+  async contarLuis(){const L=AX.luis;cerrarIph();axPintar();
+    if(L.est==='nada')return HX.nose();if(L.est==='respondido')return di('A Luis ya le has contestado ✓');
+    S.pend={tipo:'axLuis'};brillar('#env-luis');return di(`Luis quiere mirar lo de ${L.que}. ¿Le digo algo?`);},
+  async responderLuis(t){const L=AX.luis;cerrarIph();S.pend=null;axPintar();
+    if(L.est==='nada')return HX.nose();
+    L.est='respondido';pintar(true);brillar('#env-luis');toast('Respuesta enviada a Luis','Por WhatsApp','wa');
+    const dia=/ manana /.test(t)?'mañana':(/ (lunes|martes|miercoles|jueves|viernes) /.exec(t)||[])[1];
+    const cuando=dia==='mañana'?'mañana':dia?`el ${dia.replace('miercoles','miércoles')}`:'';
+    await di(cuando?`Hecho. Le he dicho a <b>Luis</b> que lo miráis ${cuando}.`:'Hecho. Le he contestado a <b>Luis</b>.');},
   async preguntarUno(id){cerrarIph();const x=AX.pend.find(y=>y.id===id);axPintar();brillar('#env-'+id);
     if(x.est==='enviado')return di(`${axNom(x)} ya tiene ${x.que} ✓`);
     S.pend={tipo:'axEnviar',id};return di(`A ${axNom(x)} le falta ${x.que}. ¿Se l${x.g==='a'?'a':'o'} envío?`);},
@@ -1277,6 +1298,10 @@ function interpretarAxia(t){
   const quien=h(/ laura /)?'laura':h(/ (dani|dany|danny|danni|daniel) /)?'dani':null;
   const espera=h(/ (aun no|todavia no|de momento no|por ahora no|no le (digas|envies|mandes|escribas|pases)|no se l[oa] (envies|mandes|digas|pases)|espera|quiero revisar|lo reviso|la reviso|revisarl[oa]|antes de enviar|no envies|no mandes) /);
   const enviar=h(/(envia|manda|enviar|mandar|pasale|pasaselo|pasasela|enviale|mandale)/);
+  const luis=h(/ luis /);
+  if(luis||(P&&P.tipo==='axLuis'&&!quien)){
+    if(h(/ (dile|dale|contesta|contestale|responde|respondele|escribele|ponle|agenda|agendalo|apuntalo|si|vale|ok|claro|manana) /))return()=>HX.responderLuis(t);
+    if(luis)return()=>HX.contarLuis();}
   if(quien&&espera)return()=>HX.retener(quien);
   if(quien&&enviar)return()=>HX.enviar(quien);
   if(h(/(falta|faltan|queda|quedan|pendiente|tengo que enviar|hay que enviar|por enviar|por mandar)/))return()=>HX.pendientes();
@@ -1366,7 +1391,7 @@ function bajar(){const m=$('#msgs');if(m)requestAnimationFrame(()=>m.scrollTo({t
 function msgYo(t){const m=$('#msgs');if(!m)return;$$('.opc',m).forEach(b=>b.disabled=true);const d=document.createElement('div');d.className='msg yo';d.textContent=t;m.appendChild(d);bajar();}
 async function di(texto,{card='',opc=[],ver=null,espera}={}){
   const plano=texto.replace(/<[^>]+>/g,'');
-  if(MODO==='tele'){await pausa(espera??300);teleResp(plano,card.includes('wa-prev')?card:'');Canal.send({tipo:'respuesta',texto:plano});Sfx.play('pop');if(Habla.on)Habla.decir(plano);return;}
+  if(MODO==='tele'){await pausa(espera??800);teleResp(plano,card.includes('wa-prev')?card:'');Canal.send({tipo:'respuesta',texto:plano});Sfx.play('pop');if(Habla.on)Habla.decir(plano);return;}
   const m=$('#msgs');const el=document.createElement('div');el.className='msg el';
   el.innerHTML=`<div class="ava"><span class="gema"></span></div><div class="escribiendo"><i></i><i></i><i></i></div>`;m.appendChild(el);bajar();
   await pausa(REDUCIDO?50:(espera??(220+Math.min(plano.length*3,380))));
@@ -1611,12 +1636,22 @@ const Habla={ok:'speechSynthesis' in window,on:QS.get('voz')==='1',voz:null,
     for(const p of prefs){const v=pool.find(p);if(v)return this.voz=v;}return null;},
   limpio(t){return String(t).replace(/\bF-\d{4}-\d{3,4}\s*/g,'').replace(/(\d)\.º/g,(m,n)=>(['','primer','segundo','tercer','cuarto'][n]||n))
     .replace(/\s*✓\s*/g,'. ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'').replace(/\s+([.,])/g,'$1').replace(/\.\s*\./g,'.').replace(/\s{2,}/g,' ').trim();},
+  /* 11/12, Pau: «sigue hablando muy rápido». Voz a 0,85× por defecto (&vel= para cambiarla) y frase a frase,
+     con una pausa entre frases (&hueco= en ms), para que suene tranquila. */
+  tok:0,
   decir(t){if(!this.ok)return;const txt=this.limpio(t);if(!txt)return;
-    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-ES';const v=this.voz||this.elegir();if(v)u.voice=v;u.rate=Math.min(2,Math.max(.7,+(QS.get('vel')||.98)));
-      u.onstart=()=>{Canal.send({tipo:'habla'});const o=$('#teleOrden');if(o)o.classList.add('habla');};
-      u.onend=u.onerror=()=>{Canal.send({tipo:'calla'});const o=$('#teleOrden');if(!o)return;o.classList.remove('habla');if(MODO==='tele'&&o.classList.contains('on')&&teleHasta-Date.now()<2500){clearTimeout(teleTimer);teleTimer=setTimeout(()=>o.classList.remove('on'),2500);}};
-      speechSynthesis.speak(u);}catch(e){}},
-  callar(){try{if(this.ok&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();}catch(e){}const o=$('#teleOrden');if(o)o.classList.remove('habla');}};
+    try{speechSynthesis.cancel();const tok=++this.tok,v=this.voz||this.elegir();this.hablando=true;
+      const vel=Math.min(2,Math.max(.5,+(QS.get('vel')||.85))),hueco=Math.max(0,+(QS.get('hueco')||350));
+      const partes=txt.split(/(?<=[.:;?!])\s+/).map(x=>x.trim()).filter(Boolean);
+      const fin=()=>{this.hablando=false;Canal.send({tipo:'calla'});const o=$('#teleOrden');if(!o)return;o.classList.remove('habla');if(MODO==='tele'&&o.classList.contains('on')&&teleHasta-Date.now()<2500){clearTimeout(teleTimer);teleTimer=setTimeout(()=>o.classList.remove('on'),2500);}};
+      const una=i=>{if(tok!==this.tok)return;const u=new SpeechSynthesisUtterance(partes[i]);u.lang='es-ES';if(v)u.voice=v;u.rate=vel;
+        if(i===0)u.onstart=()=>{Canal.send({tipo:'habla'});const o=$('#teleOrden');if(o)o.classList.add('habla');};
+        u.onend=u.onerror=ev=>{if(tok!==this.tok)return;if(i<partes.length-1&&!(ev&&ev.error))setTimeout(()=>una(i+1),hueco);else fin();};
+        speechSynthesis.speak(u);};
+      una(0);}catch(e){this.hablando=false;}},
+  hablando:false,
+  esperar(max=20000){return new Promise(r=>{const t0=Date.now(),mira=()=>{if(!this.hablando||Date.now()-t0>max)return r();setTimeout(mira,120);};mira();});},
+  callar(){this.tok++;this.hablando=false;try{if(this.ok&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();}catch(e){}const o=$('#teleOrden');if(o)o.classList.remove('habla');}};
 if(Habla.ok){Habla.elegir();speechSynthesis.addEventListener?.('voiceschanged',()=>Habla.elegir());}
 
 function toast(titulo,texto,icono='check',dur=4800){
@@ -1717,7 +1752,7 @@ function initMando(){
   const E={on:false,rec:null,desde:0,off:0,ev:null,sordo:false,tSordo:null,quieto:null,fallos:0};
   Canal.init('mando',cod,m=>{
     if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else{if(G.rec){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}if(E.on&&E.sordo)sordo(true,1500+m.texto.length*80);}}
-    if(m.tipo==='habla'&&E.on)sordo(true,15000);
+    if(m.tipo==='habla'&&E.on)sordo(true,25000);
     if(m.tipo==='calla'&&E.on&&E.sordo)sordo(true,700);});
   /* Frases del guion de Axia: en cuanto se reconocen, se envían sin esperar a que acabe el dictado */
   const rapida=t=>{if(NEG!=='axia')return null;const n=norm(t);
