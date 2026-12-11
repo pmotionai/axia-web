@@ -1218,7 +1218,7 @@ function interpretar(raw){
   const verbo=/(reclam|pidele|pideles|pide |avisa |avisale|avisales|escribele|escribeles|recuerdale|recuerdales|mandale|mandales|enviale|enviales|manda un|envia un|recordatorio)/;
   if(h(verbo)&&h(/(cobro|cobrar| pago|pagar|deben|debe |vencid|impagad)/))return()=>H.recordarCobros(c);
   if(h(/reclam/)||(h(verbo)&&h(/(documentacion|papeles|documentos| 303 |lo que (les |le )?falta)/)))return()=>H.reclamar(c);
-  if(h(/(cobro|cobrar|vencid|impagad|nos deben|me deben|moroso|pendiente de cobro|sin cobrar)/))return()=>H.cobros();
+  if(h(/(cobro|cobrar|vencid|impagad|(me|nos) deben? |debe dinero|deben dinero|no (me |nos )?(ha|han) pagado|moroso|pendiente de cobro|sin cobrar)/))return()=>H.cobros();
   if(h(/(factura|presupuesto)/)&&!h(/ facturas (de|del|que) /)){
     if(h(/(envia|manda)/)&&S.borrador)return()=>{S.pend={tipo:'factura'};return confirmar();};
     if(c||h(/(haz|hazle|crea|prepara|genera|nueva|hacer|emite|emitir|saca)/))return()=>H.factura(c,t);
