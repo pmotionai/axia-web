@@ -531,6 +531,8 @@ body.tele .toasts{top:24px;bottom:auto}
 .mic-grande{width:148px;height:148px;border-radius:50%;background:#f5f5f7;color:#0b0b0c;display:grid;place-items:center;position:relative;box-shadow:0 20px 60px rgba(255,255,255,.08)}
 .mic-grande .ic{width:52px;height:52px;stroke-width:1.6}
 .mic-grande.on{background:#ff5b4a;color:#fff}
+.mic-grande.on.espera{background:#3a3a3f;color:#c7c7cc}
+.mic-grande.on.espera:before,.mic-grande.on.espera:after{border-color:#5f5f65}
 .mic-grande.on:before,.mic-grande.on:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #ff5b4a;animation:onda 1.4s ease-out infinite}
 .mic-grande.on:after{animation-delay:.7s}
 .mic-grande:disabled{opacity:.35}
@@ -1364,7 +1366,7 @@ function bajar(){const m=$('#msgs');if(m)requestAnimationFrame(()=>m.scrollTo({t
 function msgYo(t){const m=$('#msgs');if(!m)return;$$('.opc',m).forEach(b=>b.disabled=true);const d=document.createElement('div');d.className='msg yo';d.textContent=t;m.appendChild(d);bajar();}
 async function di(texto,{card='',opc=[],ver=null,espera}={}){
   const plano=texto.replace(/<[^>]+>/g,'');
-  if(MODO==='tele'){await pausa(espera??120);teleResp(plano,card.includes('wa-prev')?card:'');Canal.send({tipo:'respuesta',texto:plano});Sfx.play('pop');if(Habla.on)Habla.decir(plano);return;}
+  if(MODO==='tele'){await pausa(espera??300);teleResp(plano,card.includes('wa-prev')?card:'');Canal.send({tipo:'respuesta',texto:plano});Sfx.play('pop');if(Habla.on)Habla.decir(plano);return;}
   const m=$('#msgs');const el=document.createElement('div');el.className='msg el';
   el.innerHTML=`<div class="ava"><span class="gema"></span></div><div class="escribiendo"><i></i><i></i><i></i></div>`;m.appendChild(el);bajar();
   await pausa(REDUCIDO?50:(espera??(220+Math.min(plano.length*3,380))));
@@ -1610,9 +1612,9 @@ const Habla={ok:'speechSynthesis' in window,on:QS.get('voz')==='1',voz:null,
   limpio(t){return String(t).replace(/\bF-\d{4}-\d{3,4}\s*/g,'').replace(/(\d)\.º/g,(m,n)=>(['','primer','segundo','tercer','cuarto'][n]||n))
     .replace(/\s*✓\s*/g,'. ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'').replace(/\s+([.,])/g,'$1').replace(/\.\s*\./g,'.').replace(/\s{2,}/g,' ').trim();},
   decir(t){if(!this.ok)return;const txt=this.limpio(t);if(!txt)return;
-    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-ES';const v=this.voz||this.elegir();if(v)u.voice=v;u.rate=Math.min(2,Math.max(.8,+(QS.get('vel')||1.2)));
-      u.onstart=()=>{const o=$('#teleOrden');if(o)o.classList.add('habla');};
-      u.onend=u.onerror=()=>{const o=$('#teleOrden');if(!o)return;o.classList.remove('habla');if(MODO==='tele'&&o.classList.contains('on')&&teleHasta-Date.now()<2500){clearTimeout(teleTimer);teleTimer=setTimeout(()=>o.classList.remove('on'),2500);}};
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-ES';const v=this.voz||this.elegir();if(v)u.voice=v;u.rate=Math.min(2,Math.max(.7,+(QS.get('vel')||.98)));
+      u.onstart=()=>{Canal.send({tipo:'habla'});const o=$('#teleOrden');if(o)o.classList.add('habla');};
+      u.onend=u.onerror=()=>{Canal.send({tipo:'calla'});const o=$('#teleOrden');if(!o)return;o.classList.remove('habla');if(MODO==='tele'&&o.classList.contains('on')&&teleHasta-Date.now()<2500){clearTimeout(teleTimer);teleTimer=setTimeout(()=>o.classList.remove('on'),2500);}};
       speechSynthesis.speak(u);}catch(e){}},
   callar(){try{if(this.ok&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();}catch(e){}const o=$('#teleOrden');if(o)o.classList.remove('habla');}};
 if(Habla.ok){Habla.elegir();speechSynthesis.addEventListener?.('voiceschanged',()=>Habla.elegir());}
@@ -1706,12 +1708,17 @@ function initMando(){
     <div class="mando-centro"><div class="mando-dicho vacio" id="mDicho">Pulsa y háblale</div>
       <button class="mic-grande" id="mMic" ${Voz.ok?'':'disabled'}>${ic('mic')}</button>
       <div class="mando-resp" id="mResp"></div>
-      <div class="mando-ayuda">${Voz.ok?'Toca el micro y di la orden: la verás en la pantalla':'Este navegador no permite dictar: escribe la orden abajo'}</div></div>
+      <div class="mando-ayuda">${Voz.ok?'Toca el micro una vez y habla: te sigue escuchando hasta que lo vuelvas a tocar':'Este navegador no permite dictar: escribe la orden abajo'}</div></div>
     <div class="mando-sugs">${SUGS.map(s=>`<button data-orden="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <form class="mando-in" id="mForm"><input id="mIn" placeholder="O escribe la orden…" autocomplete="off" enterkeyhint="send"><button>${ic('send')}</button></form></div>`);
   const est=(t,cl)=>{const e=$('#mEst');e.className='mando-est '+(cl||'');e.querySelector('span').textContent=t;};
   Canal.onEstado=e=>({conectado:()=>est('Conectado','ok'),local:()=>est('Solo este dispositivo','mal'),'sin-tele':()=>est('Abre la pantalla','mal'),buscando:()=>est('Reconectando…')}[e]||(()=>est('Conectando…')))();
-  Canal.init('mando',cod,m=>{if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else if(G.rec){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}}});
+  /* Estado de la escucha seguida (ver más abajo); va aquí porque el canal ya lo usa */
+  const E={on:false,rec:null,desde:0,off:0,ev:null,sordo:false,tSordo:null,quieto:null,fallos:0};
+  Canal.init('mando',cod,m=>{
+    if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else{if(G.rec){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}if(E.on&&E.sordo)sordo(true,1500+m.texto.length*80);}}
+    if(m.tipo==='habla'&&E.on)sordo(true,15000);
+    if(m.tipo==='calla'&&E.on&&E.sordo)sordo(true,700);});
   /* Frases del guion de Axia: en cuanto se reconocen, se envían sin esperar a que acabe el dictado */
   const rapida=t=>{if(NEG!=='axia')return null;const n=norm(t);
     if(/ laura /.test(n)&&/(envia|manda)/.test(n))return SUGS[1];
@@ -1731,6 +1738,7 @@ function initMando(){
   const reloj=()=>{const s=Math.floor((Date.now()-G.t0)/1000);bG.querySelector('span').textContent=`Grabando ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')} · Parar`;};
   const soltar=()=>{G.hablando=false;mic.classList.remove('on');const s=SUGS[G.idx];if(s)enviar(s);};
   async function empezarGrab(){
+    if(E.on)pararEscucha();
     try{G.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
     catch(e){$('#mResp').textContent='No puedo usar el micro: permite el micrófono en el navegador.';return;}
     const tipos=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'];
@@ -1760,9 +1768,38 @@ function initMando(){
   mic.addEventListener('pointercancel',()=>{if(G.rec&&G.hablando)soltar();});
   mic.addEventListener('contextmenu',e=>e.preventDefault());
 
-  $('#mMic').addEventListener('click',()=>{if(G.rec)return;if(Voz.activo){Voz.parar();return;}const d=$('#mDicho');$('#mMic').classList.add('on');d.classList.remove('vacio');d.textContent='Te escucho…';vib(8);Canal.send({tipo:'escucha'});
-    let ya=false,quieto;const ya_envia=t=>{if(ya||!t.trim())return;ya=true;clearTimeout(quieto);Voz.parar();enviar(t);};
-    Voz.escuchar({onInterim:t=>{d.textContent=t;const l=rapida(t);if(l)return ya_envia(l);clearTimeout(quieto);quieto=setTimeout(()=>ya_envia(t),800);},onFinal:t=>{clearTimeout(quieto);ya_envia(t);},onFin:()=>{$('#mMic').classList.remove('on');if(d.textContent==='Te escucho…'){d.textContent='Pulsa y háblale';d.classList.add('vacio');}}});});
+  /* Escucha seguida (11/12, Pau): tocas el micro UNA vez y sigue escuchando frase tras frase hasta que lo vuelves a tocar.
+     Cada frase se envía en cuanto se reconoce. Mientras la pantalla contesta y habla, el mando no hace caso a lo que oye
+     (así no recoge la voz de la tele); cuando la tele calla, vuelve a escuchar solo. Antes paraba tras cada frase y,
+     en el iPhone, el segundo toque a veces no arrancaba (Voz.activo se quedaba en true). */
+  const Rec=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
+  const pintaMic=()=>{mic.classList.toggle('on',E.on);mic.classList.toggle('espera',E.on&&E.sordo);
+    if(E.on&&!E.sordo){const d=$('#mDicho');d.classList.remove('vacio');d.textContent='Te escucho…';}};
+  function sordo(on,ms){clearTimeout(E.tSordo);E.sordo=on;if(on&&ms)E.tSordo=setTimeout(()=>sordo(false),ms);pintaMic();}
+  /* Marca hasta dónde ya está «gastado» lo reconocido: lo siguiente que se diga empieza ahí */
+  function marca(e){if(!e)return;const n=e.results.length,u=e.results[n-1];if(!u||u.isFinal){E.desde=n;E.off=0;}else{E.desde=n-1;E.off=u[0].transcript.length;}}
+  function mandar(t,e){clearTimeout(E.quieto);marca(e);enviar(t);sordo(true,12000);}
+  function arrancar(){
+    const R=Rec();if(!E.on||E.rec||!R)return;const r=new R();
+    r.lang='es-ES';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;E.desde=0;E.off=0;E.ev=null;
+    r.onstart=()=>{E.fallos=0;};
+    r.onresult=e=>{E.ev=e;if(E.sordo)return marca(e);
+      const n=e.results.length;let txt='',fin=true;
+      for(let i=E.desde;i<n;i++){let t=e.results[i][0].transcript;if(i===E.desde&&E.off)t=t.slice(E.off);txt+=' '+t;if(!e.results[i].isFinal)fin=false;}
+      txt=txt.replace(/\s+/g,' ').trim();if(txt.length<3)return;
+      const d=$('#mDicho');d.classList.remove('vacio');d.textContent=txt;
+      const l=rapida(txt);if(l)return mandar(l,e);
+      clearTimeout(E.quieto);if(fin)return mandar(txt,e);
+      E.quieto=setTimeout(()=>{if(!E.sordo&&E.on)mandar(txt,E.ev);},1000);};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){pararEscucha();$('#mResp').textContent='Permite el micrófono en el navegador (hace falta https).';}};
+    r.onend=()=>{if(E.rec===r)E.rec=null;if(!E.on)return;if(++E.fallos>25){pararEscucha();$('#mResp').textContent='El micro se ha parado: tócalo otra vez.';return;}setTimeout(arrancar,150);};
+    E.rec=r;try{r.start();}catch(err){E.rec=null;E.fallos++;setTimeout(arrancar,400);}
+  }
+  function pararEscucha(){E.on=false;clearTimeout(E.quieto);clearTimeout(E.tSordo);E.sordo=false;const r=E.rec;E.rec=null;try{r&&r.abort();}catch(err){}pintaMic();
+    const d=$('#mDicho');if(d.textContent==='Te escucho…'){d.textContent='Pulsa y háblale';d.classList.add('vacio');}}
+  $('#mMic').addEventListener('click',()=>{if(G.rec)return;if(!Rec()){$('#mResp').textContent='Este navegador no reconoce la voz: escribe la orden o usa los botones.';return;}
+    if(E.on){pararEscucha();return;}
+    E.on=true;E.fallos=0;sordo(false);vib(8);Canal.send({tipo:'escucha'});arrancar();});
   $('#mForm').addEventListener('submit',e=>{e.preventDefault();enviar($('#mIn').value);$('#mIn').value='';$('#mIn').blur();});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-orden]');if(b)enviar(b.dataset.orden);});
 }
