@@ -1219,7 +1219,8 @@ const VOZ_FIJA={};
  ['Enviado. Laura ya tiene el presupuesto.','voz/2-laura-enviado.mp3'],
  ['Vale. A Dani no le digo nada: la revisas tú.','voz/3-dani-revisa.mp3'],
  ['Ah, y Luis te acaba de escribir: quiere mirar lo de la automatización de las facturas.','voz/4-luis-escribe.mp3'],
- ['Hecho. Le he dicho a Luis que lo miráis mañana.','voz/5-luis-respondido.mp3']]
+ ['Hecho. Le he dicho a Luis que lo miráis mañana.','voz/5-luis-respondido.mp3'],
+ ['Perdona, no te he entendido. ¿Me lo repites?','voz/6-no-entendido.mp3']]
  .forEach(([t,u])=>{VOZ_FIJA[String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim()]=u;});
 const axNom=x=>x.n.split(' ')[0];
 const axFila=x=>`<div class="env" id="env-${x.id}"><div class="ini">${x.ini}</div><div class="txt"><b>${x.n}</b><span>${x.emp}</span></div>
@@ -1291,14 +1292,14 @@ const HX={
     S.pend={tipo:'axLuis'};brillar('#env-luis');return di(`Luis quiere mirar lo de ${L.que}. ¿Le digo algo?`);},
   async responderLuis(t){const L=AX.luis;cerrarIph();S.pend=null;axPintar();
     if(L.est==='nada')return HX.nose();
-    L.est='respondido';pintar(true);brillar('#env-luis');toast('Respuesta enviada a Luis','Por WhatsApp','wa');
-    const dia=/ manana /.test(t)?'mañana':(/ (lunes|martes|miercoles|jueves|viernes) /.exec(t)||[])[1];
+    if(L.est!=='respondido'){L.est='respondido';pintar(true);toast('Respuesta enviada a Luis','Por WhatsApp','wa');}brillar('#env-luis');
+    const dia=(/ (lunes|martes|miercoles|jueves|viernes) /.exec(t)||[])[1]||'mañana';
     const cuando=dia==='mañana'?'mañana':dia?`el ${dia.replace('miercoles','miércoles')}`:'';
     await di(cuando?`Hecho. Le he dicho a <b>Luis</b> que lo miráis ${cuando}.`:'Hecho. Le he contestado a <b>Luis</b>.');},
   async preguntarUno(id){cerrarIph();const x=AX.pend.find(y=>y.id===id);axPintar();brillar('#env-'+id);
     if(x.est==='enviado')return di(`${axNom(x)} ya tiene ${x.que} ✓`);
     S.pend={tipo:'axEnviar',id};return di(`A ${axNom(x)} le falta ${x.que}. ¿Se l${x.g==='a'?'a':'o'} envío?`);},
-  async nose(){cerrarIph();await di('En esta demo te digo qué te falta por enviar y lo envío por ti. Prueba: «¿Quién me falta por enviar papeles?»');}
+  async nose(){cerrarIph();await di('Perdona, no te he entendido. ¿Me lo repites?');}
 };
 function interpretarAxia(t){
   const h=re=>re.test(t),P=S.pend;
@@ -1306,8 +1307,8 @@ function interpretarAxia(t){
   const espera=h(/ (aun no|todavia no|de momento no|por ahora no|no le (digas|envies|mandes|escribas|pases)|no se l[oa] (envies|mandes|digas|pases)|espera|quiero revisar|lo reviso|la reviso|revisarl[oa]|antes de enviar|no envies|no mandes) /);
   const enviar=h(/(envia|manda|enviar|mandar|pasale|pasaselo|pasasela|enviale|mandale)/);
   const luis=h(/ luis /);
-  if(luis||(P&&P.tipo==='axLuis'&&!quien)){
-    if(h(/ (dile|dale|contesta|contestale|responde|respondele|escribele|ponle|agenda|agendalo|apuntalo|si|vale|ok|claro|manana) /))return()=>HX.responderLuis(t);
+  if(luis||(AX.luis.est!=='nada'&&!quien)){
+    if(h(/ (dile|dale|contesta|contestale|responde|respondele|escribele|ponle|agenda|agendalo|apuntalo|manana|lunes|martes|miercoles|jueves|viernes) /))return()=>HX.responderLuis(t);
     if(luis)return()=>HX.contarLuis();}
   if(quien&&espera)return()=>HX.retener(quien);
   /* 11/12, Pau: «no me coge lo de Dani». Si el móvil no oye el nombre (o la frase llega a trozos), se entiende por contexto:
@@ -1328,7 +1329,7 @@ function interpretarAxia(t){
   if(quien)return()=>HX.preguntarUno(quien);
   if(h(/^ (hola|buenas|hey|ey|holi|buenos dias) /))return()=>di(`${saludo()}, Pau. ¿Qué necesitas?`);
   if(h(/(gracias|genial|perfecto|crack)/))return()=>di('A ti, Pau.');
-  return()=>HX.nose();
+  {const g=()=>HX.nose();g.nose=true;return g;}
 }
 function aplicarNegocio(){
   if(NEG!=='axia')return;
@@ -1418,6 +1419,8 @@ async function di(texto,{card='',opc=[],ver=null,espera}={}){
 }
 function preguntar(texto,origen){
   texto=String(texto||'').trim();if(!texto)return;
+  if(MODO==='tele'&&NEG==='axia'){const g=interpretar(texto);
+    if(g&&g.nose&&norm(texto).split(' ').filter(Boolean).length<5){Canal.send({tipo:'ignorado',texto});return;}}
   Habla.callar();porVoz=Habla.on||origen==='voz';
   if(MODO==='tele')teleOrden(texto);
   else{if(esMovil()&&S.tab!=='asis')cambiarTab('asis');else if(!esMovil()&&!document.body.classList.contains('con-chat'))abrirChat(true);msgYo(texto);}
@@ -1784,11 +1787,12 @@ function initMando(){
   const est=(t,cl)=>{const e=$('#mEst');e.className='mando-est '+(cl||'');e.querySelector('span').textContent=t;};
   Canal.onEstado=e=>({conectado:()=>est('Conectado','ok'),local:()=>est('Solo este dispositivo','mal'),'sin-tele':()=>est('Abre la pantalla','mal'),buscando:()=>est('Reconectando…')}[e]||(()=>est('Conectando…')))();
   /* Estado de la escucha seguida (ver más abajo); va aquí porque el canal ya lo usa */
-  const E={on:false,rec:null,desde:0,off:0,ev:null,sordo:false,tSordo:null,quieto:null,fallos:0};
+  const E={on:false,rec:null,desde:0,off:0,ev:null,sordo:false,tSordo:null,quieto:null,fallos:0,resp:new Set()};
   Canal.init('mando',cod,m=>{
-    if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else{if(G.rec&&!(G.idx===3&&!/Luis/.test(m.texto))){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}if(E.on&&E.sordo)sordo(true,1500+m.texto.length*80);}}
+    if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(!m.texto.startsWith('Conectado')){E.ult=[m.texto,...(E.ult||[])].slice(0,2);E.resp=new Set(norm(E.ult.join(' ')).split(' ').filter(Boolean));}if(m.texto.startsWith('Conectado'))est('Conectado','ok');else{if(G.rec&&!(G.idx===3&&!/Luis/.test(m.texto))){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}if(E.on&&E.sordo)sordo(true,1500+m.texto.length*80);}}
     if(m.tipo==='habla'&&E.on)sordo(true,25000);
-    if(m.tipo==='calla'&&E.on&&E.sordo)sordo(true,600);});
+    if(m.tipo==='calla'&&E.on&&E.sordo)sordo(true,800);
+    if(m.tipo==='ignorado'&&E.on)sordo(true,150);});
   /* Frases del guion de Axia: en cuanto se reconocen, se envían sin esperar a que acabe el dictado */
   const rapida=t=>{if(NEG!=='axia')return null;const n=norm(t);
     if(/ (manana|pasado manana|el lunes) /.test(n)&&/ (mir|vemos|hablamos)/.test(n))return SUGS[3];
@@ -1851,7 +1855,10 @@ function initMando(){
   /* Marca hasta dónde ya está «gastado» lo reconocido: lo siguiente que se diga empieza ahí */
   const palabras=t=>String(t||'').trim().split(/\s+/).filter(Boolean);
   function marca(e){if(!e)return;const n=e.results.length,u=e.results[n-1];if(!u||u.isFinal){E.desde=n;E.off=0;}else{E.desde=n-1;E.off=palabras(u[0].transcript).length;}}
+  function eco(t){const w=norm(t).split(' ').filter(x=>x.length>1);if(!w.length)return true;if(w.length>8)return false;
+    const dentro=w.filter(x=>E.resp.has(x)).length;return dentro/w.length>=.6;}
   function mandar(t,e){clearTimeout(E.quieto);marca(e);enviar(t);sordo(true,12000);}
+  if(QS.has('dbg'))window.__dbg={E,eco,rapida};
   function arrancar(){
     const R=Rec();if(!E.on||E.rec||!R)return;const r=new R();
     r.lang='es-ES';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;E.desde=0;E.off=0;E.ev=null;
@@ -1863,7 +1870,7 @@ function initMando(){
       const d=$('#mDicho');d.classList.remove('vacio');d.textContent=txt;
       const l=rapida(txt);if(l)return mandar(l,e);
       clearTimeout(E.quieto);
-      E.quieto=setTimeout(()=>{if(!E.sordo&&E.on)mandar(txt,E.ev);},fin?900:1400);};
+      E.quieto=setTimeout(()=>{if(E.sordo||!E.on)return;if(eco(txt)){marca(E.ev);pintaMic();return;}mandar(txt,E.ev);},fin?900:1400);};
     r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){pararEscucha();$('#mResp').textContent='Permite el micrófono en el navegador (hace falta https).';}};
     r.onend=()=>{if(E.rec===r)E.rec=null;if(!E.on)return;if(++E.fallos>25){pararEscucha();$('#mResp').textContent='El micro se ha parado: tócalo otra vez.';return;}setTimeout(arrancar,150);};
     E.rec=r;try{r.start();}catch(err){E.rec=null;E.fallos++;setTimeout(arrancar,400);}
