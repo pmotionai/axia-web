@@ -535,6 +535,17 @@ body.tele .toasts{top:24px;bottom:auto}
 .mic-grande.on:after{animation-delay:.7s}
 .mic-grande:disabled{opacity:.35}
 .mando-ayuda{font-size:12.5px;color:#6e6e73}
+.mic-grande{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.grab-fila{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:16px;position:relative}
+.grab{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:9px 15px;border-radius:20px;background:#141416;color:#e5e5ea;box-shadow:inset 0 0 0 1px #26262a;font-variant-numeric:tabular-nums}
+.grab i{width:9px;height:9px;border-radius:50%;background:#ff5b4a;flex:none}
+.grab.on{background:#2a0f0d;color:#ffb4ab;box-shadow:inset 0 0 0 1px #5a1d17}
+.grab.on i{animation:parpadeo 1s steps(2) infinite}
+.grab.guardar{background:#f5f5f7;color:#0b0b0c;box-shadow:none}
+.grab.guardar i{display:none}
+.grab-otra{font-size:12.5px;color:#86868b;padding:8px 6px}
+@keyframes parpadeo{50%{opacity:.15}}
+.mando-dicho .di{display:block;font-size:13px;color:#86868b;font-weight:500;letter-spacing:0;margin-bottom:6px}
 .mando-sugs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none;position:relative}
 .mando-sugs::-webkit-scrollbar{display:none}
 .mando-sugs button{flex:none;font-size:13px;padding:9px 14px;border-radius:20px;background:#141416;color:#e5e5ea;box-shadow:inset 0 0 0 1px #26262a;white-space:nowrap}
@@ -1691,6 +1702,7 @@ function initMando(){
   localStorage.setItem('axia-mando-cod',cod);
   document.body.insertAdjacentHTML('beforeend',`<div class="mando">
     <div class="mando-cab"><div class="logo"><span class="gema"></span></div><div><b>${MARCA}</b><small>Mando del asistente · ${cod}</small></div><div class="mando-est" id="mEst"><i></i><span>Conectando…</span></div></div>
+    <div class="grab-fila"><button class="grab" id="mGrab" ${window.MediaRecorder&&navigator.mediaDevices?'':'hidden'}><i></i><span>Grabar mi voz</span></button><button class="grab-otra" id="mOtra" hidden>Grabar otra vez</button></div>
     <div class="mando-centro"><div class="mando-dicho vacio" id="mDicho">Pulsa y háblale</div>
       <button class="mic-grande" id="mMic" ${Voz.ok?'':'disabled'}>${ic('mic')}</button>
       <div class="mando-resp" id="mResp"></div>
@@ -1699,9 +1711,50 @@ function initMando(){
     <form class="mando-in" id="mForm"><input id="mIn" placeholder="O escribe la orden…" autocomplete="off" enterkeyhint="send"><button>${ic('send')}</button></form></div>`);
   const est=(t,cl)=>{const e=$('#mEst');e.className='mando-est '+(cl||'');e.querySelector('span').textContent=t;};
   Canal.onEstado=e=>({conectado:()=>est('Conectado','ok'),local:()=>est('Solo este dispositivo','mal'),'sin-tele':()=>est('Abre la pantalla','mal'),buscando:()=>est('Reconectando…')}[e]||(()=>est('Conectando…')))();
-  Canal.init('mando',cod,m=>{if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');}});
-  const enviar=t=>{t=t.trim();if(!t)return;const d=$('#mDicho');d.textContent=`«${t}»`;d.classList.remove('vacio');$('#mResp').textContent='…';Canal.send({tipo:'orden',texto:t});vib(12);};
-  $('#mMic').addEventListener('click',()=>{if(Voz.activo){Voz.parar();return;}const d=$('#mDicho');$('#mMic').classList.add('on');d.classList.remove('vacio');d.textContent='Te escucho…';vib(8);Canal.send({tipo:'escucha'});
+  Canal.init('mando',cod,m=>{if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else if(G.rec){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,1800);}}});
+  const enviar=t=>{t=t.trim();if(!t)return;const i=SUGS.indexOf(t);if(i>=0)G.idx=i+1;const d=$('#mDicho');d.textContent=`«${t}»`;d.classList.remove('vacio');$('#mResp').textContent='…';Canal.send({tipo:'orden',texto:t});vib(12);};
+
+  /* «Grabar mi voz» (11/12): el móvil graba tu voz mientras le hablas, para el reel (Pau no tiene micro aparte).
+     En este modo no dicta: mantienes pulsado el micro mientras dices la frase del guion y, al soltar, se envía.
+     También vale tocar una vez para empezar y otra para enviar. Al parar, «Guardar mi voz» lo comparte o lo descarga. */
+  const G={rec:null,trozos:[],t0:0,timer:null,idx:0,hablando:false,tDown:0,lock:null,stream:null,file:null,pista:null};
+  const mic=$('#mMic'),bG=$('#mGrab'),bO=$('#mOtra'),ayuda=$('.mando-ayuda');
+  const ayudaNormal=ayuda.textContent;
+  const pistaGuion=()=>{if(!G.rec)return;const d=$('#mDicho'),s=SUGS[G.idx];d.classList.remove('vacio');
+    d.innerHTML=s?`<span class="di">Di:</span>«${esc(s)}»`:'<span class="di">Guion terminado</span>Pulsa «Parar» para guardar tu voz';};
+  const reloj=()=>{const s=Math.floor((Date.now()-G.t0)/1000);bG.querySelector('span').textContent=`Grabando ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')} · Parar`;};
+  const soltar=()=>{G.hablando=false;mic.classList.remove('on');const s=SUGS[G.idx];if(s)enviar(s);};
+  async function empezarGrab(){
+    try{G.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+    catch(e){$('#mResp').textContent='No puedo usar el micro: permite el micrófono en el navegador.';return;}
+    const tipos=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'];
+    const tipo=tipos.find(x=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x))||'';
+    G.trozos=[];G.file=null;G.rec=new MediaRecorder(G.stream,tipo?{mimeType:tipo}:undefined);
+    G.rec.ondataavailable=e=>{if(e.data&&e.data.size)G.trozos.push(e.data);};
+    G.rec.onstop=()=>{const mime=G.rec.mimeType||tipo||'audio/webm',ext=/mp4|m4a|aac/.test(mime)?'m4a':/ogg/.test(mime)?'ogg':'webm';
+      const f=new Date(),nom=`voz-reel-${f.getFullYear()}${String(f.getMonth()+1).padStart(2,'0')}${String(f.getDate()).padStart(2,'0')}-${hhmm(f).replace(':','')}.${ext}`;
+      G.file=new File(G.trozos,nom,{type:mime.split(';')[0]});G.stream.getTracks().forEach(t=>t.stop());G.rec=null;
+      bG.className='grab guardar';bG.querySelector('span').textContent='Guardar mi voz';bO.hidden=false;mic.disabled=!Voz.ok;
+      ayuda.textContent=ayudaNormal;$('#mDicho').textContent='Grabación lista';$('#mResp').textContent=`${Math.round(G.file.size/1024)} kB · pulsa «Guardar mi voz»`;};
+    G.rec.start(1000);G.t0=Date.now();if(G.idx>=SUGS.length)G.idx=0;
+    bG.className='grab on';reloj();G.timer=setInterval(reloj,500);bO.hidden=true;mic.disabled=false;
+    ayuda.textContent='Mantén pulsado el micro mientras dices la frase y suéltalo para enviarla';pistaGuion();vib(15);
+    try{G.lock=await navigator.wakeLock?.request('screen');}catch(e){}
+  }
+  function pararGrab(){clearInterval(G.timer);if(G.hablando)soltar();try{G.rec&&G.rec.state!=='inactive'&&G.rec.stop();}catch(e){}try{G.lock&&G.lock.release();}catch(e){}G.lock=null;}
+  async function guardarVoz(){const f=G.file;if(!f)return;
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Mi voz · reel'});return;}}catch(e){if(e.name==='AbortError')return;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},5000);}
+  bG.addEventListener('click',()=>{if(G.rec)pararGrab();else if(G.file)guardarVoz();else empezarGrab();});
+  bO.addEventListener('click',()=>{G.file=null;G.idx=0;bG.className='grab';empezarGrab();});
+  mic.addEventListener('pointerdown',e=>{if(!G.rec)return;e.preventDefault();
+    if(!G.hablando){G.hablando=true;G.tDown=Date.now();mic.classList.add('on');const d=$('#mDicho');if(SUGS[G.idx])d.innerHTML=`<span class="di">Hablando…</span>«${esc(SUGS[G.idx])}»`;Canal.send({tipo:'escucha'});vib(8);}
+    else soltar();});
+  mic.addEventListener('pointerup',()=>{if(G.rec&&G.hablando&&Date.now()-G.tDown>450)soltar();});
+  mic.addEventListener('pointercancel',()=>{if(G.rec&&G.hablando)soltar();});
+  mic.addEventListener('contextmenu',e=>e.preventDefault());
+
+  $('#mMic').addEventListener('click',()=>{if(G.rec)return;if(Voz.activo){Voz.parar();return;}const d=$('#mDicho');$('#mMic').classList.add('on');d.classList.remove('vacio');d.textContent='Te escucho…';vib(8);Canal.send({tipo:'escucha'});
     Voz.escuchar({onInterim:t=>{d.textContent=t;},onFinal:t=>enviar(t),onFin:()=>{$('#mMic').classList.remove('on');if(d.textContent==='Te escucho…'){d.textContent='Pulsa y háblale';d.classList.add('vacio');}}});});
   $('#mForm').addEventListener('submit',e=>{e.preventDefault();enviar($('#mIn').value);$('#mIn').value='';$('#mIn').blur();});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-orden]');if(b)enviar(b.dataset.orden);});
