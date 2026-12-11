@@ -454,7 +454,7 @@ body.tele .app{grid-template-columns:248px minmax(0,1fr)}
 .iphone{position:absolute;top:50%;right:7vw;height:min(760px,84vh);aspect-ratio:.488;padding:5px;border-radius:64px;
   background:linear-gradient(150deg,#e2e2e6 0%,#8c8c92 22%,#c9c9ce 48%,#6f6f75 74%,#d0d0d4 100%);
   box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.5);transform:translate(0,-42%) scale(.92);opacity:0;
-  transition:transform .75s cubic-bezier(.18,.95,.25,1.12),opacity .4s ease}
+  transition:transform .5s cubic-bezier(.18,.95,.25,1.12),opacity .3s ease}
 .iph-capa.on .iphone{transform:translate(0,-50%) scale(1);opacity:1}
 .iphone:before,.iphone:after{content:"";position:absolute;width:4px;border-radius:2px;background:#9a9aa0}
 .iphone:before{left:-4px;top:19%;height:7%;box-shadow:0 70px 0 #9a9aa0}
@@ -1242,11 +1242,11 @@ function iphoneEnvio(x){return new Promise(fin=>{
   const lento=REDUCIDO?.15:1,paso=(ms,f)=>setTimeout(f,ms*lento);
   setTimeout(()=>capa.classList.add("on"),40);
   let t1,t2;
-  paso(700,()=>{t1=burb(`${x.txt}<span class="hora">${h} <span class="tk">${tick2}</span></span>`);});
-  paso(1500,()=>{t2=burb(`${doc}<span class="hora">${h} <span class="tk" style="opacity:0">${tick2}</span></span>`,'doc');});
-  paso(2700,()=>{const c=$('.carga',capa);if(c)c.classList.add('ok');const k=$('.doc .tk',capa);if(k)k.style.opacity=1;Sfx.play('tick');});
-  paso(3500,()=>{$$('.tk',capa).forEach(k=>k.classList.add('leido'));Sfx.play('ok');fin();});
-  paso(7600,()=>{capa.classList.remove('on');setTimeout(()=>capa.remove(),800);});
+  paso(280,()=>{t1=burb(`${x.txt}<span class="hora">${h} <span class="tk">${tick2}</span></span>`);});
+  paso(700,()=>{t2=burb(`${doc}<span class="hora">${h} <span class="tk" style="opacity:0">${tick2}</span></span>`,'doc');});
+  paso(1250,()=>{const c=$('.carga',capa);if(c)c.classList.add('ok');const k=$('.doc .tk',capa);if(k)k.style.opacity=1;Sfx.play('tick');});
+  paso(1650,()=>{$$('.tk',capa).forEach(k=>k.classList.add('leido'));Sfx.play('ok');fin();});
+  paso(4300,()=>{capa.classList.remove('on');setTimeout(()=>capa.remove(),800);});
 });}
 const HX={
   async pendientes(){cerrarIph();axPintar();const p=AX.pend.filter(x=>x.est==='pend'),r=AX.pend.filter(x=>x.est==='revisar');
@@ -1264,7 +1264,7 @@ const HX={
   async retener(id){cerrarIph();const x=AX.pend.find(y=>y.id===id);S.pend=null;axPintar();
     if(x.est==='enviado')return di(`Ya se l${x.g==='a'?'a':'o'} envié antes a ${axNom(x)}.`);
     x.est='revisar';pintar(true);brillar('#env-'+id);
-    await di(`Vale. A ${axNom(x)} no le digo nada: te dejo ${x.que} aquí para que l${x.g} revises tú.`);},
+    await di(`Vale. A ${axNom(x)} no le digo nada: l${x.g} revisas tú.`);},
   async preguntarUno(id){cerrarIph();const x=AX.pend.find(y=>y.id===id);axPintar();brillar('#env-'+id);
     if(x.est==='enviado')return di(`${axNom(x)} ya tiene ${x.que} ✓`);
     S.pend={tipo:'axEnviar',id};return di(`A ${axNom(x)} le falta ${x.que}. ¿Se l${x.g==='a'?'a':'o'} envío?`);},
@@ -1364,10 +1364,10 @@ function bajar(){const m=$('#msgs');if(m)requestAnimationFrame(()=>m.scrollTo({t
 function msgYo(t){const m=$('#msgs');if(!m)return;$$('.opc',m).forEach(b=>b.disabled=true);const d=document.createElement('div');d.className='msg yo';d.textContent=t;m.appendChild(d);bajar();}
 async function di(texto,{card='',opc=[],ver=null,espera}={}){
   const plano=texto.replace(/<[^>]+>/g,'');
-  if(MODO==='tele'){await pausa(espera??420);teleResp(plano,card.includes('wa-prev')?card:'');Canal.send({tipo:'respuesta',texto:plano});Sfx.play('pop');if(Habla.on)Habla.decir(plano);return;}
+  if(MODO==='tele'){await pausa(espera??120);teleResp(plano,card.includes('wa-prev')?card:'');Canal.send({tipo:'respuesta',texto:plano});Sfx.play('pop');if(Habla.on)Habla.decir(plano);return;}
   const m=$('#msgs');const el=document.createElement('div');el.className='msg el';
   el.innerHTML=`<div class="ava"><span class="gema"></span></div><div class="escribiendo"><i></i><i></i><i></i></div>`;m.appendChild(el);bajar();
-  await pausa(REDUCIDO?50:(espera??(420+Math.min(plano.length*5,650))));
+  await pausa(REDUCIDO?50:(espera??(220+Math.min(plano.length*3,380))));
   el.innerHTML=`<div class="ava"><span class="gema"></span></div><div class="cuerpo"><div class="burbuja">${texto}</div>${card?`<div class="mcard">${card}</div>`:''}${opc.length||ver?`<div class="opciones">${opc.map(([t,c])=>`<button class="opc ${c||''}" data-ask="${esc(t)}">${esc(t)}</button>`).join('')}${ver?`<button class="opc solo-movil" data-vermovil="${ver}">Ver en el panel →</button>`:''}</div>`:''}</div>`;
   el.style.animation='none';void el.offsetWidth;el.style.animation='';
   bajar();Sfx.play('pop');Canal.send({tipo:'respuesta',texto:plano});
@@ -1492,7 +1492,7 @@ const H={
     toast(n>1?`${n} mensajes enviados`:'Mensaje enviado','Documentación del 303 reclamada','check');Sfx.play('ok');
     await di(`Hecho ✓ ${n>1?`He escrito a los ${n}`:`Le he escrito a ${cli(ids[0]).n}`}. Te aviso en cuanto ${n>1?'contesten':'conteste'}.`);
     const quien=ids.includes('anna')?cli('anna'):ids.map(cli).find(c=>c.canal==='WhatsApp');
-    if(quien&&!quien.respondio)setTimeout(()=>{colaOrden=colaOrden.then(()=>H.respuesta(quien));},6500);},
+    if(quien&&!quien.respondio)setTimeout(()=>{colaOrden=colaOrden.then(()=>H.respuesta(quien));},3500);},
   async respuesta(c){
     if(c.doc==='curso'||c.respondio)return;c.respondio=true;c.doc='curso';S.curso++;S.clasificados++;
     const titulo=`${/^facturas/i.test(c.falta)?'12 ':''}${lc(c.falta)}`;
@@ -1520,7 +1520,7 @@ const H={
   async factura(c,t){
     if(!c){S.pend={tipo:'pedirCliente',accion:'factura'};return di('¿A qué cliente le hago la factura?',{opc:[['Talleres Mora'],['Farmacia Ribas'],['Laura Gil']]});}
     S.ctx.cli=c.id;const f=nuevaFactura(c);S.borrador=f;ir('factura',{});
-    await di(`Factura <b>${f.num}</b> para ${c.n}: <b>${eur(f.total)}</b> con IVA. ¿Se la envío por ${c.canal==='WhatsApp'?'WhatsApp':'email'}?`,{espera:esMovil()?900:350+f.lineas.length*380+900,card:esMovil()?cardFactura(f):'',opc:[['Sí, envíasela','prim'],['Descargar PDF'],['No, espera']],ver:'factura'});
+    await di(`Factura <b>${f.num}</b> para ${c.n}: <b>${eur(f.total)}</b> con IVA. ¿Se la envío por ${c.canal==='WhatsApp'?'WhatsApp':'email'}?`,{espera:esMovil()?600:250+f.lineas.length*260+500,card:esMovil()?cardFactura(f):'',opc:[['Sí, envíasela','prim'],['Descargar PDF'],['No, espera']],ver:'factura'});
     S.pend={tipo:'factura'};},
   async enviarFactura(){
     const f=S.borrador;S.pend=null;if(!f)return di('No tengo ninguna factura preparada. Dime para qué cliente la hago.');
@@ -1547,7 +1547,7 @@ const H={
     setTimeout(()=>{colaOrden=colaOrden.then(async()=>{e.tipo='cita';e.ok=true;e.conf=true;e.sub='Cita en la oficina';S.citasConf++;hist(c,'Cita confirmada');
       toast(`${c.c} · ${c.n}`,'«Perfecto, allí estaré 👍»','wa');Sfx.play('in');teleEvento(`${c.c} ha confirmado`,'wa');
       if(S.vista==='agenda'&&(!esMovil()||S.tab!=='asis')){S.destacar=null;pintar(true);}
-      await di(`<b>${c.c}</b> ha confirmado la cita ${diaTexto(e.ini)} a las ${hhmm(e.ini)} ✓`);});},5500);},
+      await di(`<b>${c.c}</b> ha confirmado la cita ${diaTexto(e.ini)} a las ${hhmm(e.ini)} ✓`);});},3000);},
   async mes(){ir('informes');const v=suma(vencidas()),p=r2(suma(pendientes())+v);
     await di(`Este mes llevas <b>${eur(S.facturado,0)}</b> facturados, un <b>12,4 % más</b> que el mes pasado. Pendiente de cobro: ${eur(p,0)}, de los que ${eur(v,0)} están vencidos.`,{card:`<div class="cifras"><div><small>Facturado</small><b>${eur(S.facturado,0)}</b></div><div><small>Cobrado</small><b>${eur(S.cobrado,0)}</b></div><div><small>Pendiente</small><b>${eur(p,0)}</b></div></div>`,opc:v?[['Cobros vencidos']]:[],ver:'informes'});},
   async docs(){S.fDoc='todos';ir('documentos');const r=DOCS.filter(d=>!d.cat);
@@ -1610,7 +1610,7 @@ const Habla={ok:'speechSynthesis' in window,on:QS.get('voz')==='1',voz:null,
   limpio(t){return String(t).replace(/\bF-\d{4}-\d{3,4}\s*/g,'').replace(/(\d)\.º/g,(m,n)=>(['','primer','segundo','tercer','cuarto'][n]||n))
     .replace(/\s*✓\s*/g,'. ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'').replace(/\s+([.,])/g,'$1').replace(/\.\s*\./g,'.').replace(/\s{2,}/g,' ').trim();},
   decir(t){if(!this.ok)return;const txt=this.limpio(t);if(!txt)return;
-    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-ES';const v=this.voz||this.elegir();if(v)u.voice=v;u.rate=1.04;
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-ES';const v=this.voz||this.elegir();if(v)u.voice=v;u.rate=Math.min(2,Math.max(.8,+(QS.get('vel')||1.2)));
       u.onstart=()=>{const o=$('#teleOrden');if(o)o.classList.add('habla');};
       u.onend=u.onerror=()=>{const o=$('#teleOrden');if(!o)return;o.classList.remove('habla');if(MODO==='tele'&&o.classList.contains('on')&&teleHasta-Date.now()<2500){clearTimeout(teleTimer);teleTimer=setTimeout(()=>o.classList.remove('on'),2500);}};
       speechSynthesis.speak(u);}catch(e){}},
@@ -1711,7 +1711,13 @@ function initMando(){
     <form class="mando-in" id="mForm"><input id="mIn" placeholder="O escribe la orden…" autocomplete="off" enterkeyhint="send"><button>${ic('send')}</button></form></div>`);
   const est=(t,cl)=>{const e=$('#mEst');e.className='mando-est '+(cl||'');e.querySelector('span').textContent=t;};
   Canal.onEstado=e=>({conectado:()=>est('Conectado','ok'),local:()=>est('Solo este dispositivo','mal'),'sin-tele':()=>est('Abre la pantalla','mal'),buscando:()=>est('Reconectando…')}[e]||(()=>est('Conectando…')))();
-  Canal.init('mando',cod,m=>{if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else if(G.rec){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,1800);}}});
+  Canal.init('mando',cod,m=>{if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else if(G.rec){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}}});
+  /* Frases del guion de Axia: en cuanto se reconocen, se envían sin esperar a que acabe el dictado */
+  const rapida=t=>{if(NEG!=='axia')return null;const n=norm(t);
+    if(/ laura /.test(n)&&/(envia|manda)/.test(n))return SUGS[1];
+    if(/ (dani|dany|danny|danni|daniel) /.test(n)&&/revis/.test(n))return SUGS[2];
+    if(/(falta|queda)/.test(n)&&/ papeles /.test(n))return SUGS[0];
+    return null;};
   const enviar=t=>{t=t.trim();if(!t)return;const i=SUGS.indexOf(t);if(i>=0)G.idx=i+1;const d=$('#mDicho');d.textContent=`«${t}»`;d.classList.remove('vacio');$('#mResp').textContent='…';Canal.send({tipo:'orden',texto:t});vib(12);};
 
   /* «Grabar mi voz» (11/12): el móvil graba tu voz mientras le hablas, para el reel (Pau no tiene micro aparte).
@@ -1755,7 +1761,8 @@ function initMando(){
   mic.addEventListener('contextmenu',e=>e.preventDefault());
 
   $('#mMic').addEventListener('click',()=>{if(G.rec)return;if(Voz.activo){Voz.parar();return;}const d=$('#mDicho');$('#mMic').classList.add('on');d.classList.remove('vacio');d.textContent='Te escucho…';vib(8);Canal.send({tipo:'escucha'});
-    Voz.escuchar({onInterim:t=>{d.textContent=t;},onFinal:t=>enviar(t),onFin:()=>{$('#mMic').classList.remove('on');if(d.textContent==='Te escucho…'){d.textContent='Pulsa y háblale';d.classList.add('vacio');}}});});
+    let ya=false,quieto;const ya_envia=t=>{if(ya||!t.trim())return;ya=true;clearTimeout(quieto);Voz.parar();enviar(t);};
+    Voz.escuchar({onInterim:t=>{d.textContent=t;const l=rapida(t);if(l)return ya_envia(l);clearTimeout(quieto);quieto=setTimeout(()=>ya_envia(t),800);},onFinal:t=>{clearTimeout(quieto);ya_envia(t);},onFin:()=>{$('#mMic').classList.remove('on');if(d.textContent==='Te escucho…'){d.textContent='Pulsa y háblale';d.classList.add('vacio');}}});});
   $('#mForm').addEventListener('submit',e=>{e.preventDefault();enviar($('#mIn').value);$('#mIn').value='';$('#mIn').blur();});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-orden]');if(b)enviar(b.dataset.orden);});
 }
