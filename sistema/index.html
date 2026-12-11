@@ -1295,7 +1295,7 @@ const HX={
 };
 function interpretarAxia(t){
   const h=re=>re.test(t),P=S.pend;
-  const quien=h(/ laura /)?'laura':h(/ (dani|dany|danny|danni|daniel) /)?'dani':null;
+  const quien=h(/ laura /)?'laura':h(/ (a ?dani|dany|danny|danni|dannie|daniel|tani|dan y|dan i) /)?'dani':null;
   const espera=h(/ (aun no|todavia no|de momento no|por ahora no|no le (digas|envies|mandes|escribas|pases)|no se l[oa] (envies|mandes|digas|pases)|espera|quiero revisar|lo reviso|la reviso|revisarl[oa]|antes de enviar|no envies|no mandes) /);
   const enviar=h(/(envia|manda|enviar|mandar|pasale|pasaselo|pasasela|enviale|mandale)/);
   const luis=h(/ luis /);
@@ -1303,6 +1303,11 @@ function interpretarAxia(t){
     if(h(/ (dile|dale|contesta|contestale|responde|respondele|escribele|ponle|agenda|agendalo|apuntalo|si|vale|ok|claro|manana) /))return()=>HX.responderLuis(t);
     if(luis)return()=>HX.contarLuis();}
   if(quien&&espera)return()=>HX.retener(quien);
+  /* 11/12, Pau: «no me coge lo de Dani». Si el móvil no oye el nombre (o la frase llega a trozos), se entiende por contexto:
+     «no le digas nada / me lo quiero revisar» va para el que esté pendiente (Dani, cuando a Laura ya se le ha enviado) */
+  if(!quien&&espera&&!luis){const p=AX.pend.filter(x=>x.est==='pend');
+    if(P&&P.tipo==='axEnviar')return()=>HX.retener(P.id);
+    if(p.length===1)return()=>HX.retener(p[0].id);}
   if(quien&&enviar)return()=>HX.enviar(quien);
   if(h(/(falta|faltan|queda|quedan|pendiente|tengo que enviar|hay que enviar|por enviar|por mandar)/))return()=>HX.pendientes();
   const vale=SI.test(t)||h(/ (envia|manda)(selos|selas|selo|sela|los|las|lo|la)? /);
@@ -1753,11 +1758,11 @@ function initMando(){
   Canal.init('mando',cod,m=>{
     if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else{if(G.rec){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}if(E.on&&E.sordo)sordo(true,1500+m.texto.length*80);}}
     if(m.tipo==='habla'&&E.on)sordo(true,25000);
-    if(m.tipo==='calla'&&E.on&&E.sordo)sordo(true,700);});
+    if(m.tipo==='calla'&&E.on&&E.sordo)sordo(true,600);});
   /* Frases del guion de Axia: en cuanto se reconocen, se envían sin esperar a que acabe el dictado */
   const rapida=t=>{if(NEG!=='axia')return null;const n=norm(t);
     if(/ laura /.test(n)&&/(envia|manda)/.test(n))return SUGS[1];
-    if(/ (dani|dany|danny|danni|daniel) /.test(n)&&/revis/.test(n))return SUGS[2];
+    if(/(revis|repas)/.test(n)&&(/ (a ?dani|dany|danny|danni|dannie|daniel|tani|dan) /.test(n)||/ (no le digas|aun no|todavia no|o no) /.test(n)))return SUGS[2];
     if(/(falta|queda)/.test(n)&&/ papeles /.test(n))return SUGS[0];
     return null;};
   const enviar=t=>{t=t.trim();if(!t)return;const i=SUGS.indexOf(t);if(i>=0)G.idx=i+1;const d=$('#mDicho');d.textContent=`«${t}»`;d.classList.remove('vacio');$('#mResp').textContent='…';Canal.send({tipo:'orden',texto:t});vib(12);};
@@ -1812,7 +1817,8 @@ function initMando(){
     if(E.on&&!E.sordo){const d=$('#mDicho');d.classList.remove('vacio');d.textContent='Te escucho…';}};
   function sordo(on,ms){clearTimeout(E.tSordo);E.sordo=on;if(on&&ms)E.tSordo=setTimeout(()=>sordo(false),ms);pintaMic();}
   /* Marca hasta dónde ya está «gastado» lo reconocido: lo siguiente que se diga empieza ahí */
-  function marca(e){if(!e)return;const n=e.results.length,u=e.results[n-1];if(!u||u.isFinal){E.desde=n;E.off=0;}else{E.desde=n-1;E.off=u[0].transcript.length;}}
+  const palabras=t=>String(t||'').trim().split(/\s+/).filter(Boolean);
+  function marca(e){if(!e)return;const n=e.results.length,u=e.results[n-1];if(!u||u.isFinal){E.desde=n;E.off=0;}else{E.desde=n-1;E.off=palabras(u[0].transcript).length;}}
   function mandar(t,e){clearTimeout(E.quieto);marca(e);enviar(t);sordo(true,12000);}
   function arrancar(){
     const R=Rec();if(!E.on||E.rec||!R)return;const r=new R();
@@ -1820,12 +1826,12 @@ function initMando(){
     r.onstart=()=>{E.fallos=0;};
     r.onresult=e=>{E.ev=e;if(E.sordo)return marca(e);
       const n=e.results.length;let txt='',fin=true;
-      for(let i=E.desde;i<n;i++){let t=e.results[i][0].transcript;if(i===E.desde&&E.off)t=t.slice(E.off);txt+=' '+t;if(!e.results[i].isFinal)fin=false;}
+      for(let i=E.desde;i<n;i++){let t=e.results[i][0].transcript;if(i===E.desde&&E.off)t=palabras(t).slice(E.off).join(' ');txt+=' '+t;if(!e.results[i].isFinal)fin=false;}
       txt=txt.replace(/\s+/g,' ').trim();if(txt.length<3)return;
       const d=$('#mDicho');d.classList.remove('vacio');d.textContent=txt;
       const l=rapida(txt);if(l)return mandar(l,e);
       clearTimeout(E.quieto);if(fin)return mandar(txt,e);
-      E.quieto=setTimeout(()=>{if(!E.sordo&&E.on)mandar(txt,E.ev);},1000);};
+      E.quieto=setTimeout(()=>{if(!E.sordo&&E.on)mandar(txt,E.ev);},1400);};
     r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){pararEscucha();$('#mResp').textContent='Permite el micrófono en el navegador (hace falta https).';}};
     r.onend=()=>{if(E.rec===r)E.rec=null;if(!E.on)return;if(++E.fallos>25){pararEscucha();$('#mResp').textContent='El micro se ha parado: tócalo otra vez.';return;}setTimeout(arrancar,150);};
     E.rec=r;try{r.start();}catch(err){E.rec=null;E.fallos++;setTimeout(arrancar,400);}
