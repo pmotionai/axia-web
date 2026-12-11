@@ -1269,7 +1269,7 @@ const HX={
     toast(`${cap(x.que.replace(/^(el|la) /,''))} enviad${x.g} a ${axNom(x)}`,`${x.doc} · por WhatsApp`,'wa');
     await di(`Enviado ✓ ${axNom(x)} ya tiene ${x.que}.`);},
   async retener(id){cerrarIph();const x=AX.pend.find(y=>y.id===id);S.pend=null;axPintar();
-    if(x.est==='enviado')return di(`Ya se l${x.g==='a'?'a':'o'} envié antes a ${axNom(x)}.`);
+    if(x.est==='enviado'){await di(`Ya se l${x.g==='a'?'a':'o'} envié antes a ${axNom(x)}.`);if(x.id==='dani'&&AX.luis.est==='nada')await HX.avisoLuis();return;}
     x.est='revisar';pintar(true);brillar('#env-'+id);
     await di(`Vale. A ${axNom(x)} no le digo nada: l${x.g} revisas tú.`);
     if(AX.luis.est==='nada')await HX.avisoLuis();},
@@ -1312,7 +1312,11 @@ function interpretarAxia(t){
   if(h(/(falta|faltan|queda|quedan|pendiente|tengo que enviar|hay que enviar|por enviar|por mandar)/))return()=>HX.pendientes();
   const vale=SI.test(t)||h(/ (envia|manda)(selos|selas|selo|sela|los|las|lo|la)? /);
   if(P&&P.tipo==='axEnviar'&&vale)return()=>HX.enviar(P.id);
-  if(P&&P.tipo==='axTodos'&&vale&&!quien)return async()=>{S.pend=null;for(const x of AX.pend.filter(y=>y.est==='pend'))await HX.enviar(x.id);};
+  /* 11/12, Pau: «envíaselo» suelto se lo enviaba a los dos. En singular va solo al primero que falta (Laura);
+     a los dos solo si se dice en plural («envíaselos», «a los dos», «a ambos», «todo») */
+  const plural=h(/ ((envia|manda|pasa)(selos|selas|los|las)|a (los|las) dos|a ambos|todo) /);
+  if(P&&P.tipo==='axTodos'&&vale&&!quien){if(plural)return async()=>{S.pend=null;for(const x of AX.pend.filter(y=>y.est==='pend'))await HX.enviar(x.id);};
+    const x=AX.pend.find(y=>y.est==='pend');if(x)return()=>HX.enviar(x.id);}
   if(P&&NO.test(t))return async()=>{S.pend=null;await di('Vale, no envío nada.');};
   if(quien)return()=>HX.preguntarUno(quien);
   if(h(/^ (hola|buenas|hey|ey|holi|buenos dias) /))return()=>di(`${saludo()}, Pau. ¿Qué necesitas?`);
@@ -1830,8 +1834,8 @@ function initMando(){
       txt=txt.replace(/\s+/g,' ').trim();if(txt.length<3)return;
       const d=$('#mDicho');d.classList.remove('vacio');d.textContent=txt;
       const l=rapida(txt);if(l)return mandar(l,e);
-      clearTimeout(E.quieto);if(fin)return mandar(txt,e);
-      E.quieto=setTimeout(()=>{if(!E.sordo&&E.on)mandar(txt,E.ev);},1400);};
+      clearTimeout(E.quieto);
+      E.quieto=setTimeout(()=>{if(!E.sordo&&E.on)mandar(txt,E.ev);},fin?900:1400);};
     r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){pararEscucha();$('#mResp').textContent='Permite el micrófono en el navegador (hace falta https).';}};
     r.onend=()=>{if(E.rec===r)E.rec=null;if(!E.on)return;if(++E.fallos>25){pararEscucha();$('#mResp').textContent='El micro se ha parado: tócalo otra vez.';return;}setTimeout(arrancar,150);};
     E.rec=r;try{r.start();}catch(err){E.rec=null;E.fallos++;setTimeout(arrancar,400);}
