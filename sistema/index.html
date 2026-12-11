@@ -1214,6 +1214,13 @@ const AX={
   espera:[{n:'Sergio Ruiz',que:'Presupuesto',cuando:'Enviado el lunes'},{n:'Núria Vila',que:'Demo',cuando:'Enviada ayer'}],
   /* 11/12, Pau: después de lo de Dani, Luis escribe que quiere mirar una automatización */
   luis:{n:'Luis Mora',ini:'LM',emp:'Distribuciones Mora',que:'la automatización de las facturas',msg:'¿Podemos mirar lo de la automatización de las facturas?',est:'nada'}};
+const VOZ_FIJA={};
+[['A Laura le tienes que enviar el presupuesto y a Dani, la demo.','voz/1-pendientes.mp3'],
+ ['Enviado. Laura ya tiene el presupuesto.','voz/2-laura-enviado.mp3'],
+ ['Vale. A Dani no le digo nada: la revisas tú.','voz/3-dani-revisa.mp3'],
+ ['Ah, y Luis te acaba de escribir: quiere mirar lo de la automatización de las facturas.','voz/4-luis-escribe.mp3'],
+ ['Hecho. Le he dicho a Luis que lo miráis mañana.','voz/5-luis-respondido.mp3']]
+ .forEach(([t,u])=>{VOZ_FIJA[String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim()]=u;});
 const axNom=x=>x.n.split(' ')[0];
 const axFila=x=>`<div class="env" id="env-${x.id}"><div class="ini">${x.ini}</div><div class="txt"><b>${x.n}</b><span>${x.emp}</span></div>
   <div class="adj">${ic(x.tipo==='pdf'?'doc':'portal')}${x.doc}</div>${x.est==='revisar'?'<span class="tag gris">Lo revisas tú</span>':'<span class="tag ambar">Por enviar</span>'}</div>`;
@@ -1328,7 +1335,7 @@ function aplicarNegocio(){
   document.title='Axia · Sistema';S.vista='envios';S.tab='envios';
   SECC.splice(0,SECC.length,['envios','Pendiente de enviar','send'],['clientes','Clientes','users'],['facturas','Presupuestos','doc'],['agenda','Agenda','clock']);
   NOMBRE_SECC.envios='Pendiente de enviar';
-  SUGS.splice(0,SUGS.length,'¿Quién me falta por enviar papeles?','A Laura envíaselo ya','A Dani aún no le digas nada, que me lo quiero revisar');
+  SUGS.splice(0,SUGS.length,'¿Quién me falta por enviar papeles?','A Laura envíaselo ya','A Dani aún no le digas nada, que me lo quiero revisar','Dile que mañana lo miramos');
   const pon=(sel,txt)=>$$(sel).forEach(e=>e.textContent=txt);
   pon('.marca b','Axia');pon('.marca small','Sistemas para empresas');pon('.mtop b','Axia');
   pon('.usuario b','Pau');pon('.usuario small','Fundador');pon('.av','P');
@@ -1400,7 +1407,7 @@ function bajar(){const m=$('#msgs');if(m)requestAnimationFrame(()=>m.scrollTo({t
 function msgYo(t){const m=$('#msgs');if(!m)return;$$('.opc',m).forEach(b=>b.disabled=true);const d=document.createElement('div');d.className='msg yo';d.textContent=t;m.appendChild(d);bajar();}
 async function di(texto,{card='',opc=[],ver=null,espera}={}){
   const plano=texto.replace(/<[^>]+>/g,'');
-  if(MODO==='tele'){await pausa(espera??800);teleResp(plano,card.includes('wa-prev')?card:'');Canal.send({tipo:'respuesta',texto:plano});Sfx.play('pop');if(Habla.on)Habla.decir(plano);return;}
+  if(MODO==='tele'){await pausa(espera??450);teleResp(plano,card.includes('wa-prev')?card:'');Canal.send({tipo:'respuesta',texto:plano});Sfx.play('pop');if(Habla.on)Habla.decir(plano);return;}
   const m=$('#msgs');const el=document.createElement('div');el.className='msg el';
   el.innerHTML=`<div class="ava"><span class="gema"></span></div><div class="escribiendo"><i></i><i></i><i></i></div>`;m.appendChild(el);bajar();
   await pausa(REDUCIDO?50:(espera??(220+Math.min(plano.length*3,380))));
@@ -1641,26 +1648,45 @@ const Sfx={on:QS.get('sonido')==='1',ctx:null,
 const Habla={ok:'speechSynthesis' in window,on:QS.get('voz')==='1',voz:null,
   elegir(){if(!this.ok)return null;const vs=speechSynthesis.getVoices().filter(v=>/^es([-_]|$)/i.test(v.lang));if(!vs.length)return null;
     const es=vs.filter(v=>/ES$/i.test(v.lang)),pool=es.length?es:vs,quiere=(QS.get('vozn')||'').toLowerCase();
-    const prefs=[v=>quiere&&v.name.toLowerCase().includes(quiere),v=>/natural/i.test(v.name)&&/(elvira|ximena)/i.test(v.name),v=>/natural/i.test(v.name),v=>/google/i.test(v.name),v=>/(helena|laura|monica|elvira)/i.test(v.name),()=>true];
+    const prefs=[v=>quiere&&v.name.toLowerCase().includes(quiere),v=>/natural/i.test(v.name)&&/ximena/i.test(v.name),v=>/natural/i.test(v.name)&&/elvira/i.test(v.name),v=>/natural/i.test(v.name),v=>/google/i.test(v.name),v=>/(helena|laura|monica|elvira)/i.test(v.name),()=>true];
     for(const p of prefs){const v=pool.find(p);if(v)return this.voz=v;}return null;},
   limpio(t){return String(t).replace(/\bF-\d{4}-\d{3,4}\s*/g,'').replace(/(\d)\.º/g,(m,n)=>(['','primer','segundo','tercer','cuarto'][n]||n))
     .replace(/\s*✓\s*/g,'. ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'').replace(/\s+([.,])/g,'$1').replace(/\.\s*\./g,'.').replace(/\s{2,}/g,' ').trim();},
   /* 11/12, Pau: «sigue hablando muy rápido». Voz a 0,85× por defecto (&vel= para cambiarla) y frase a frase,
      con una pausa entre frases (&hueco= en ms), para que suene tranquila. */
   tok:0,
-  decir(t){if(!this.ok)return;const txt=this.limpio(t);if(!txt)return;
+  /* 11/12, Pau: «sácala de ElevenLabs». Las respuestas fijas del guion de Axia suenan con audio de ElevenLabs
+     (voz «Cristina - Casual conversation», alegre, de España), en voz/*.mp3. Lo demás, con la voz del navegador.
+     &voz11=0 para no usarlos. */
+  audios:{},actual:null,
+  clave(t){return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim();},
+  fijo(txt){if(QS.get('voz11')==='0'||NEG!=='axia')return null;return VOZ_FIJA[this.clave(txt)]||null;},
+  precargar(){if(QS.get('voz11')==='0'||NEG!=='axia')return;Object.values(VOZ_FIJA).forEach(u=>{if(this.audios[u])return;const a=new Audio(u);a.preload='auto';this.audios[u]=a;});},
+  decir(t){const txt=this.limpio(t);if(!txt)return;const u=this.fijo(txt);
+    if(u){this.callar();const tok=++this.tok,a=this.audios[u]||(this.audios[u]=new Audio(u));this.actual=a;this.hablando=true;
+      const fin=()=>{if(tok!==this.tok)return;this.hablando=false;this.actual=null;Canal.send({tipo:'calla'});const o=$('#teleOrden');if(!o)return;o.classList.remove('habla');if(MODO==='tele'&&o.classList.contains('on')&&teleHasta-Date.now()<2500){clearTimeout(teleTimer);teleTimer=setTimeout(()=>o.classList.remove('on'),2500);}};
+      a.onplaying=()=>{if(tok!==this.tok)return;Canal.send({tipo:'habla'});const o=$('#teleOrden');if(o)o.classList.add('habla');};
+      a.onended=fin;a.onerror=()=>{if(tok!==this.tok)return;this.hablando=false;this.actual=null;this.tts(txt);};
+      try{a.currentTime=0;}catch(e){}
+      const p=a.play();if(p&&p.catch)p.catch(()=>{if(tok!==this.tok)return;this.hablando=false;this.actual=null;this.tts(txt);});
+      return;}
+    this.tts(txt);},
+  tts(txt){if(!this.ok)return;
     try{speechSynthesis.cancel();const tok=++this.tok,v=this.voz||this.elegir();this.hablando=true;
-      const vel=Math.min(2,Math.max(.5,+(QS.get('vel')||.85))),hueco=Math.max(0,+(QS.get('hueco')||350));
-      const partes=txt.split(/(?<=[.:;?!])\s+/).map(x=>x.trim()).filter(Boolean);
+      /* 11/12, Pau: «a veces habla muy lento, hace pausas muy largas, que tenga una voz más alegre».
+         1,05× y tono 1,1 (&vel= y &tono=); de una tirada (frase a frase solo con &hueco=ms).
+         Las respuestas fijas del guion van con audio de ElevenLabs (ver VOZ_FIJA). */
+      const vel=Math.min(2,Math.max(.5,+(QS.get('vel')||1.05))),tono=Math.min(2,Math.max(0,+(QS.get('tono')||1.1))),hueco=QS.has('hueco')?Math.max(0,+QS.get('hueco')):null;
+      const partes=hueco===null?[txt]:txt.split(/(?<=[.:;?!])\s+/).map(x=>x.trim()).filter(Boolean);
       const fin=()=>{this.hablando=false;Canal.send({tipo:'calla'});const o=$('#teleOrden');if(!o)return;o.classList.remove('habla');if(MODO==='tele'&&o.classList.contains('on')&&teleHasta-Date.now()<2500){clearTimeout(teleTimer);teleTimer=setTimeout(()=>o.classList.remove('on'),2500);}};
-      const una=i=>{if(tok!==this.tok)return;const u=new SpeechSynthesisUtterance(partes[i]);u.lang='es-ES';if(v)u.voice=v;u.rate=vel;
+      const una=i=>{if(tok!==this.tok)return;const u=new SpeechSynthesisUtterance(partes[i]);u.lang='es-ES';if(v)u.voice=v;u.rate=vel;u.pitch=tono;
         if(i===0)u.onstart=()=>{Canal.send({tipo:'habla'});const o=$('#teleOrden');if(o)o.classList.add('habla');};
-        u.onend=u.onerror=ev=>{if(tok!==this.tok)return;if(i<partes.length-1&&!(ev&&ev.error))setTimeout(()=>una(i+1),hueco);else fin();};
+        u.onend=u.onerror=ev=>{if(tok!==this.tok)return;if(i<partes.length-1&&!(ev&&ev.error))setTimeout(()=>una(i+1),hueco||0);else fin();};
         speechSynthesis.speak(u);};
       una(0);}catch(e){this.hablando=false;}},
   hablando:false,
   esperar(max=20000){return new Promise(r=>{const t0=Date.now(),mira=()=>{if(!this.hablando||Date.now()-t0>max)return r();setTimeout(mira,120);};mira();});},
-  callar(){this.tok++;this.hablando=false;try{if(this.ok&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();}catch(e){}const o=$('#teleOrden');if(o)o.classList.remove('habla');}};
+  callar(){this.tok++;this.hablando=false;if(this.actual){try{this.actual.pause();}catch(e){}this.actual=null;}try{if(this.ok&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();}catch(e){}const o=$('#teleOrden');if(o)o.classList.remove('habla');}};
 if(Habla.ok){Habla.elegir();speechSynthesis.addEventListener?.('voiceschanged',()=>Habla.elegir());}
 
 function toast(titulo,texto,icono='check',dur=4800){
@@ -1718,7 +1744,7 @@ const Canal={rol:null,cod:null,bc:null,peer:null,conns:[],vistos:new Set(),onMsg
     }
   }};
 function initTele(){
-  document.body.classList.add('tele','oscuro');Sfx.on=QS.get('sonido')!=='0';Habla.on=QS.get('voz')!=='0';
+  document.body.classList.add('tele','oscuro');Sfx.on=QS.get('sonido')!=='0';Habla.on=QS.get('voz')!=='0';Habla.precargar();
   const cod=QS.get('c')||sessionStorage.getItem('axia-cod')||String(Math.floor(1000+Math.random()*9000));sessionStorage.setItem('axia-cod',cod);
   const base=location.href.split('?')[0];
   const MANDO=(location.host||"")+location.pathname.replace(/index.html$/,"")+"?modo=mando&c="+cod+(NEG==="axia"?"&negocio=axia":"");
@@ -1760,11 +1786,12 @@ function initMando(){
   /* Estado de la escucha seguida (ver más abajo); va aquí porque el canal ya lo usa */
   const E={on:false,rec:null,desde:0,off:0,ev:null,sordo:false,tSordo:null,quieto:null,fallos:0};
   Canal.init('mando',cod,m=>{
-    if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else{if(G.rec){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}if(E.on&&E.sordo)sordo(true,1500+m.texto.length*80);}}
+    if(m.tipo==='respuesta'){$('#mResp').textContent=m.texto;if(m.texto.startsWith('Conectado'))est('Conectado','ok');else{if(G.rec&&!(G.idx===3&&!/Luis/.test(m.texto))){clearTimeout(G.pista);G.pista=setTimeout(pistaGuion,900);}if(E.on&&E.sordo)sordo(true,1500+m.texto.length*80);}}
     if(m.tipo==='habla'&&E.on)sordo(true,25000);
     if(m.tipo==='calla'&&E.on&&E.sordo)sordo(true,600);});
   /* Frases del guion de Axia: en cuanto se reconocen, se envían sin esperar a que acabe el dictado */
   const rapida=t=>{if(NEG!=='axia')return null;const n=norm(t);
+    if(/ (manana|pasado manana|el lunes) /.test(n)&&/ (mir|vemos|hablamos)/.test(n))return SUGS[3];
     if(/ laura /.test(n)&&/(envia|manda)/.test(n))return SUGS[1];
     if(/(revis|repas)/.test(n)&&(/ (a ?dani|dany|danny|danni|dannie|daniel|tani|dan) /.test(n)||/ (no le digas|aun no|todavia no|o no) /.test(n)))return SUGS[2];
     if(/(falta|queda)/.test(n)&&/ papeles /.test(n))return SUGS[0];
@@ -1818,6 +1845,7 @@ function initMando(){
      en el iPhone, el segundo toque a veces no arrancaba (Voz.activo se quedaba en true). */
   const Rec=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
   const pintaMic=()=>{mic.classList.toggle('on',E.on);mic.classList.toggle('espera',E.on&&E.sordo);
+    if(!G.rec)ayuda.textContent=!E.on?ayudaNormal:E.sordo?'Espera: está hablando la pantalla…':'Habla ahora: te escucho';
     if(E.on&&!E.sordo){const d=$('#mDicho');d.classList.remove('vacio');d.textContent='Te escucho…';}};
   function sordo(on,ms){clearTimeout(E.tSordo);E.sordo=on;if(on&&ms)E.tSordo=setTimeout(()=>sordo(false),ms);pintaMic();}
   /* Marca hasta dónde ya está «gastado» lo reconocido: lo siguiente que se diga empieza ahí */
