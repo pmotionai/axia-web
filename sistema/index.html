@@ -433,6 +433,76 @@ body.tele .app{grid-template-columns:248px minmax(0,1fr)}
 .tele-orden .resp:empty{display:none}
 .tele-orden.habla .dicho .mic{animation:habla 1.1s ease-in-out infinite}
 @keyframes habla{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.32)}50%{box-shadow:0 0 0 13px rgba(255,255,255,0)}}
+
+/* ---------- Escena Axia (?negocio=axia): pendiente de enviar + iPhone que lo envía ---------- */
+.env-lista .env{display:flex;align-items:center;gap:18px;padding:18px 10px;margin:0 -10px;border-top:1px solid var(--linea);border-radius:14px}
+.env-lista .env:first-of-type{border-top:0}
+.env .ini{width:50px;height:50px;font-size:15px}
+.env .txt{flex:1;min-width:0}
+.env .txt b{display:block;font-size:20px;font-weight:600;letter-spacing:-.015em}
+.env .txt span{display:block;color:var(--gris);font-size:14px;margin-top:3px}
+.env .adj{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;background:var(--suave);padding:9px 13px;border-radius:11px;white-space:nowrap}
+.env .adj .ic{width:17px;height:17px}
+.env .tag{font-size:12.5px;padding:6px 12px}
+.env-vacio{color:var(--gris);font-size:15px;padding:8px 0 4px}
+.env-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.env-grid .lista .el .hora{color:var(--gris);font-size:12.5px;font-variant-numeric:tabular-nums}
+@container main (max-width:860px){.env-grid{grid-template-columns:1fr}.env .adj{display:none}}
+
+.iph-capa{position:fixed;inset:0;z-index:84;pointer-events:none;background:rgba(0,0,0,0);transition:background .5s ease}
+.iph-capa.on{background:rgba(0,0,0,.42)}
+.iphone{position:absolute;top:50%;right:7vw;height:min(760px,84vh);aspect-ratio:.488;padding:5px;border-radius:64px;
+  background:linear-gradient(150deg,#e2e2e6 0%,#8c8c92 22%,#c9c9ce 48%,#6f6f75 74%,#d0d0d4 100%);
+  box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.5);transform:translate(0,-42%) scale(.92);opacity:0;
+  transition:transform .75s cubic-bezier(.18,.95,.25,1.12),opacity .4s ease}
+.iph-capa.on .iphone{transform:translate(0,-50%) scale(1);opacity:1}
+.iphone:before,.iphone:after{content:"";position:absolute;width:4px;border-radius:2px;background:#9a9aa0}
+.iphone:before{left:-4px;top:19%;height:7%;box-shadow:0 70px 0 #9a9aa0}
+.iphone:after{right:-4px;top:27%;height:12%}
+.iph-bisel{height:100%;border-radius:59px;background:#050505;padding:11px}
+.iph-pant{position:relative;height:100%;border-radius:48px;overflow:hidden;background:#efeae2;display:flex;flex-direction:column;color:#111b21;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif}
+.iph-isla{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:31%;height:30px;border-radius:20px;background:#000;z-index:3}
+.ios-bar{display:flex;justify-content:space-between;align-items:center;padding:15px 30px 6px 34px;font-size:15px;font-weight:600;background:#f6f5f3}
+.ios-bar .ios-ic{display:flex;gap:5px;align-items:center}
+.ios-bar .ios-ic i{display:block;background:#111;border-radius:2px}
+.wa-cab{display:flex;align-items:center;gap:10px;padding:8px 14px 10px;background:#f6f5f3;border-bottom:1px solid #e3e0da}
+.wa-cab .atras{font-size:28px;line-height:1;color:#007aff;margin-right:2px}
+.wa-cab .av{width:36px;height:36px;border-radius:50%;background:#d6d3cc;display:grid;place-items:center;font-weight:700;font-size:13px;color:#54656f}
+.wa-cab b{display:block;font-size:15.5px}
+.wa-cab small{display:block;font-size:12px;color:#667781}
+.wa-chat{flex:1;padding:14px 12px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end;
+  background-color:#efeae2;background-image:radial-gradient(rgba(0,0,0,.045) 1px,transparent 1.4px);background-size:16px 16px}
+.wa-dia{align-self:center;font-size:11.5px;background:#fff;color:#54656f;padding:4px 10px;border-radius:8px;box-shadow:0 1px .5px rgba(0,0,0,.1);margin-bottom:4px}
+.burb{max-width:84%;align-self:flex-end;background:#d9fdd3;border-radius:12px 4px 12px 12px;padding:7px 9px 6px 10px;font-size:15px;line-height:1.32;box-shadow:0 1px .5px rgba(0,0,0,.13);
+  animation:burbIn .45s cubic-bezier(.2,.9,.3,1.25) both;transform-origin:100% 100%}
+.burb.in{align-self:flex-start;background:#fff;border-radius:4px 12px 12px 12px;transform-origin:0 100%}
+@keyframes burbIn{from{opacity:0;transform:translateY(12px) scale(.85)}to{opacity:1;transform:none}}
+.burb .hora{float:right;margin:6px 0 -3px 10px;font-size:11px;color:#667781;display:inline-flex;align-items:center;gap:3px}
+.tk{display:inline-flex;color:#8696a0;transition:color .35s}
+.tk svg{width:17px;height:11px}
+.tk.leido{color:#53bdeb}
+.burb.doc{padding:4px;width:84%}
+.doc-prev{background:#fff;border-radius:9px 9px 0 0;padding:14px 14px 10px;height:132px;overflow:hidden;position:relative}
+.doc-prev .dp-cab{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.02em}
+.doc-prev .dp-cab .gema{width:9px;height:12px;background:#111}
+.doc-prev .dp-t{font-size:17px;font-weight:700;margin-top:10px;letter-spacing:-.01em}
+.doc-prev .dp-s{font-size:11px;color:#667781;margin:2px 0 9px}
+.doc-prev i{display:block;height:6px;border-radius:3px;background:#e9e9ee;margin-top:6px;width:88%}
+.doc-prev i:nth-of-type(2){width:72%}.doc-prev i:nth-of-type(3){width:80%}
+.doc-pie{display:flex;align-items:center;gap:9px;background:#cfeec8;border-radius:0 0 9px 9px;padding:9px 10px}
+.doc-pie .pdf{font-size:9.5px;font-weight:800;color:#fff;background:#e5483f;border-radius:4px;padding:5px 4px}
+.doc-pie .pdf.web{background:#111}
+.doc-pie div{flex:1;min-width:0}
+.doc-pie b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-pie small{display:block;font-size:11px;color:#667781}
+.carga{width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(0,0,0,.12);border-top-color:#1fa855;animation:gira .8s linear infinite;flex:none}
+.carga.ok{animation:none;border-color:transparent;width:0;margin:0}
+@keyframes gira{to{transform:rotate(360deg)}}
+.burb.doc .hora{float:none;display:flex;justify-content:flex-end;margin:4px 4px 0}
+.wa-input{display:flex;align-items:center;gap:10px;padding:8px 12px 26px;background:#f6f5f3}
+.wa-input span{flex:1;background:#fff;border-radius:18px;padding:8px 14px;color:#8696a0;font-size:14.5px;border:1px solid #e3e0da}
+.wa-input i{width:34px;height:34px;border-radius:50%;background:#1fa855;flex:none}
+@media (max-width:900px){.iphone{right:50%;transform:translate(50%,-42%) scale(.92)}.iph-capa.on .iphone{transform:translate(50%,-50%) scale(1)}}
 .tele-card{margin:14px 0 0 62px;max-width:620px}
 .tele-card:empty{display:none}
 .tele-card .mcard{margin:0;padding:14px 16px}
@@ -639,6 +709,9 @@ body.tele .toasts{top:24px;bottom:auto}
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const QS=new URLSearchParams(location.search);
 const MODO=QS.get('modo')==='tele'?'tele':QS.get('modo')==='mando'?'mando':'app';
+/* ?negocio=axia → escena del reel 1: el sistema de Axia (Pau) con lo que falta por enviar (Laura y Dani) */
+const NEG=(QS.get('negocio')||'').toLowerCase()==='axia'?'axia':'roca';
+const MARCA=NEG==='axia'?'Axia':'Gestoría Roca',USUARIO=NEG==='axia'?'Pau':'Marta';
 const pausa=ms=>new Promise(r=>setTimeout(r,ms));
 const REDUCIDO=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -802,9 +875,9 @@ const vistaPadre=()=>({ficha:'clientes',factura:'facturas'}[S.vista]||S.vista);
 const esMovil=()=>MODO==='app'&&matchMedia('(max-width:820px)').matches;
 
 function pintarNav(){
-  const cont={clientes:[S.clientes,''],impuestos:[sinDoc().length,'alerta'],documentos:[DOCS.length,'']};
-  $('#nav').innerHTML=SECC.map(([id,n,i])=>`<button data-ir="${id}" class="${vistaPadre()===id?'on':''}">${ic(i)}${n}${cont[id]&&cont[id][0]?`<span class="cont ${cont[id][1]}">${cont[id][0]}</span>`:''}</button>`).join('');
-  const tabs=[['asis','Asistente','chat'],['inicio','Inicio','home'],['clientes','Clientes','users'],['impuestos','Impuestos','cal'],['mas','Más','more']];
+  const cont=NEG==='axia'?{envios:[AX.pend.filter(x=>x.est==='pend').length,'alerta'],clientes:[34,'']}:{clientes:[S.clientes,''],impuestos:[sinDoc().length,'alerta'],documentos:[DOCS.length,'']};
+  $('#nav').innerHTML=SECC.map(([id,n,i])=>`<button ${NEG==='axia'&&id!=='envios'?'':`data-ir="${id}"`} class="${vistaPadre()===id?'on':''}">${ic(i)}${n}${cont[id]&&cont[id][0]?`<span class="cont ${cont[id][1]}">${cont[id][0]}</span>`:''}</button>`).join('');
+  const tabs=NEG==='axia'?[['asis','Asistente','chat'],['envios','Pendiente de enviar','send']]:[['asis','Asistente','chat'],['inicio','Inicio','home'],['clientes','Clientes','users'],['impuestos','Impuestos','cal'],['mas','Más','more']];
   const masV=['facturas','documentos','agenda','informes'];
   $('#tabbar').innerHTML=tabs.map(([id,n,i])=>{const on=id==='asis'?S.tab==='asis':S.tab!=='asis'&&(id===vistaPadre()||(id==='mas'&&masV.includes(vistaPadre())));
     return`<button data-tab="${id}" class="${on?'on':''}">${ic(i)}${n}${id==='impuestos'&&sinDoc().length?`<span class="cont">${sinDoc().length}</span>`:''}</button>`;}).join('');
@@ -1114,6 +1187,109 @@ VISTAS.informes=()=>{
 POST.informes=anim=>dibujarGrafico(anim);
 
 /* =====================================================================
+   ESCENA AXIA (?negocio=axia) · guion del reel 1 (11/12):
+   «¿Quién me falta por enviar papeles?» → «A Laura envíaselo ya» (iPhone) → «A Dani aún no le digas nada, que me lo quiero revisar»
+   ===================================================================== */
+const AX={
+  pend:[{id:'laura',n:'Laura Vidal',ini:'LV',emp:'Estudio de interiorismo',que:'el presupuesto',g:'o',doc:'Presupuesto · sistema a medida',tipo:'pdf',
+         txt:'Hola Laura 👋 Te paso el presupuesto del sistema que hablamos.',est:'pend'},
+        {id:'dani',n:'Dani Ortega',ini:'DO',emp:'Tienda de bicicletas',que:'la demo',g:'a',doc:'Demo · panel de clientes',tipo:'web',
+         txt:'Hola Dani 👋 Te paso la demo para que la pruebes.',est:'pend'}],
+  hoy:[{n:'Marc Ferrer',que:'Factura de noviembre',h:'09:12'},{n:'Irene Costa',que:'Recordatorio de la reunión',h:'10:05'}],
+  espera:[{n:'Sergio Ruiz',que:'Presupuesto',cuando:'Enviado el lunes'},{n:'Núria Vila',que:'Demo',cuando:'Enviada ayer'}]};
+const axNom=x=>x.n.split(' ')[0];
+const axFila=x=>`<div class="env" id="env-${x.id}"><div class="ini">${x.ini}</div><div class="txt"><b>${x.n}</b><span>${x.emp}</span></div>
+  <div class="adj">${ic(x.tipo==='pdf'?'doc':'portal')}${x.doc}</div>${x.est==='revisar'?'<span class="tag gris">Lo revisas tú</span>':'<span class="tag ambar">Por enviar</span>'}</div>`;
+VISTAS.envios=()=>{
+  const p=AX.pend.filter(x=>x.est!=='enviado'),n=p.filter(x=>x.est==='pend').length,rv=p.length-n;
+  return cab('Pendiente de enviar',`${fechaLarga(AHORA)} · ${n?`${n} por enviar`:rv?`${rv} para revisar`:'todo enviado'}`)+`
+  <div class="fila"><div class="t env-lista an"><h3>Por enviar</h3>${p.length?p.map(axFila).join(''):'<div class="env-vacio">No te falta nada por enviar ✓</div>'}</div></div>
+  <div class="env-grid">
+    <div class="t lista an"><h3>Enviado hoy</h3>${AX.hoy.map((x,i)=>`<div class="el" id="hoy-${i}"><div class="ini">${x.n.split(' ').map(s=>s[0]).join('')}</div><div class="txt"><b>${x.n}</b><span>${x.que}</span></div><span class="hora">${x.h}</span><span class="tag verde">${ic('check')}Enviado</span></div>`).join('')}</div>
+    <div class="t lista an"><h3>Esperando respuesta</h3>${AX.espera.map(x=>`<div class="el"><div class="ini">${x.n.split(' ').map(s=>s[0]).join('')}</div><div class="txt"><b>${x.n}</b><span>${x.que} · ${x.cuando}</span></div><span class="tag gris">Sin respuesta</span></div>`).join('')}</div>
+  </div>`;
+};
+function axPintar(){if(S.vista!=='envios')ir('envios');else pintar(true);}
+function cerrarIph(){const c=$('.iph-capa');if(!c)return;c.classList.remove('on');setTimeout(()=>c.remove(),800);}
+const tick2='<svg viewBox="0 0 18 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3.2 3.2L11 2.2M7.5 9.2L14.5 2.2"/></svg>';
+/* iPhone con el chat: el mensaje y el documento salen, suben y se leen (✓✓ azul). Devuelve una promesa al acabar. */
+function iphoneEnvio(x){return new Promise(fin=>{
+  $('.iph-capa')?.remove();const h=hhmm(new Date());
+  const doc=x.tipo==='pdf'
+    ?`<div class="doc-prev"><div class="dp-cab"><span class="gema"></span>AXIA</div><div class="dp-t">Presupuesto</div><div class="dp-s">Sistema a medida · ${x.n}</div><i></i><i></i><i></i></div>
+      <div class="doc-pie"><span class="pdf">PDF</span><div><b>Presupuesto Axia · ${x.n}.pdf</b><small>2 páginas · 184 kB</small></div><span class="carga"></span></div>`
+    :`<div class="doc-prev"><div class="dp-cab"><span class="gema"></span>AXIA</div><div class="dp-t">Demo</div><div class="dp-s">Panel de clientes · ${x.n}</div><i></i><i></i><i></i></div>
+      <div class="doc-pie"><span class="pdf web">WEB</span><div><b>Demo de Axia para ${axNom(x)}</b><small>axia.company/sistema</small></div><span class="carga"></span></div>`;
+  const capa=document.createElement('div');capa.className='iph-capa';
+  capa.innerHTML=`<div class="iphone"><div class="iph-bisel"><div class="iph-pant"><div class="iph-isla"></div>
+    <div class="ios-bar"><b>${h}</b><span class="ios-ic"><i style="width:3px;height:5px"></i><i style="width:3px;height:7px"></i><i style="width:3px;height:9px"></i><i style="width:3px;height:11px;margin-right:4px"></i><i style="width:23px;height:11px;border-radius:3px"></i></span></div>
+    <div class="wa-cab"><span class="atras">‹</span><div class="av">${x.ini}</div><div><b>${x.n}</b><small>en línea</small></div></div>
+    <div class="wa-chat"><div class="wa-dia">HOY</div></div>
+    <div class="wa-input"><span>Mensaje</span><i></i></div></div></div></div>`;
+  document.body.appendChild(capa);const chat=$('.wa-chat',capa);
+  const burb=(html,cls='')=>{const b=document.createElement('div');b.className='burb '+cls;b.innerHTML=html;chat.appendChild(b);Sfx.play('in');return b;};
+  const lento=REDUCIDO?.15:1,paso=(ms,f)=>setTimeout(f,ms*lento);
+  setTimeout(()=>capa.classList.add("on"),40);
+  let t1,t2;
+  paso(700,()=>{t1=burb(`${x.txt}<span class="hora">${h} <span class="tk">${tick2}</span></span>`);});
+  paso(1500,()=>{t2=burb(`${doc}<span class="hora">${h} <span class="tk" style="opacity:0">${tick2}</span></span>`,'doc');});
+  paso(2700,()=>{const c=$('.carga',capa);if(c)c.classList.add('ok');const k=$('.doc .tk',capa);if(k)k.style.opacity=1;Sfx.play('tick');});
+  paso(3500,()=>{$$('.tk',capa).forEach(k=>k.classList.add('leido'));Sfx.play('ok');fin();});
+  paso(7600,()=>{capa.classList.remove('on');setTimeout(()=>capa.remove(),800);});
+});}
+const HX={
+  async pendientes(){cerrarIph();axPintar();const p=AX.pend.filter(x=>x.est==='pend'),r=AX.pend.filter(x=>x.est==='revisar');
+    setTimeout(()=>AX.pend.forEach(x=>x.est!=='enviado'&&brillar('#env-'+x.id)),120);
+    if(p.length===2){S.pend={tipo:'axTodos'};return di(`A <b>Laura</b> le tienes que enviar el presupuesto y a <b>Dani</b>, la demo.`);}
+    if(p.length===1){S.pend={tipo:'axEnviar',id:p[0].id};return di(`Te falta enviarle ${p[0].que} a <b>${axNom(p[0])}</b>.${r.length?` ${cap(r[0].que)} de ${axNom(r[0])} l${r[0].g} querías revisar tú.`:''}`);}
+    if(r.length)return di(`No te falta nada por enviar. Solo ${r[0].que} de <b>${axNom(r[0])}</b>, que l${r[0].g} querías revisar tú.`);
+    return di('No te falta nada por enviar ✓');},
+  async enviar(id){const x=AX.pend.find(y=>y.id===id);S.pend=null;axPintar();
+    if(x.est==='enviado')return di(`${axNom(x)} ya tiene ${x.que} ✓`);
+    await iphoneEnvio(x);
+    x.est='enviado';AX.hoy.unshift({n:x.n,que:x.doc.split(' · ')[0],h:hhmm(new Date())});pintar(true);brillar('#hoy-0');
+    toast(`${cap(x.que.replace(/^(el|la) /,''))} enviad${x.g} a ${axNom(x)}`,`${x.doc} · por WhatsApp`,'wa');
+    await di(`Enviado ✓ ${axNom(x)} ya tiene ${x.que}.`);},
+  async retener(id){cerrarIph();const x=AX.pend.find(y=>y.id===id);S.pend=null;axPintar();
+    if(x.est==='enviado')return di(`Ya se l${x.g==='a'?'a':'o'} envié antes a ${axNom(x)}.`);
+    x.est='revisar';pintar(true);brillar('#env-'+id);
+    await di(`Vale. A ${axNom(x)} no le digo nada: te dejo ${x.que} aquí para que l${x.g} revises tú.`);},
+  async preguntarUno(id){cerrarIph();const x=AX.pend.find(y=>y.id===id);axPintar();brillar('#env-'+id);
+    if(x.est==='enviado')return di(`${axNom(x)} ya tiene ${x.que} ✓`);
+    S.pend={tipo:'axEnviar',id};return di(`A ${axNom(x)} le falta ${x.que}. ¿Se l${x.g==='a'?'a':'o'} envío?`);},
+  async nose(){cerrarIph();await di('En esta demo te digo qué te falta por enviar y lo envío por ti. Prueba: «¿Quién me falta por enviar papeles?»');}
+};
+function interpretarAxia(t){
+  const h=re=>re.test(t),P=S.pend;
+  const quien=h(/ laura /)?'laura':h(/ (dani|dany|danny|danni|daniel) /)?'dani':null;
+  const espera=h(/ (aun no|todavia no|de momento no|por ahora no|no le (digas|envies|mandes|escribas|pases)|no se l[oa] (envies|mandes|digas|pases)|espera|quiero revisar|lo reviso|la reviso|revisarl[oa]|antes de enviar|no envies|no mandes) /);
+  const enviar=h(/(envia|manda|enviar|mandar|pasale|pasaselo|pasasela|enviale|mandale)/);
+  if(quien&&espera)return()=>HX.retener(quien);
+  if(quien&&enviar)return()=>HX.enviar(quien);
+  if(h(/(falta|faltan|queda|quedan|pendiente|tengo que enviar|hay que enviar|por enviar|por mandar)/))return()=>HX.pendientes();
+  const vale=SI.test(t)||h(/ (envia|manda)(selos|selas|selo|sela|los|las|lo|la)? /);
+  if(P&&P.tipo==='axEnviar'&&vale)return()=>HX.enviar(P.id);
+  if(P&&P.tipo==='axTodos'&&vale&&!quien)return async()=>{S.pend=null;for(const x of AX.pend.filter(y=>y.est==='pend'))await HX.enviar(x.id);};
+  if(P&&NO.test(t))return async()=>{S.pend=null;await di('Vale, no envío nada.');};
+  if(quien)return()=>HX.preguntarUno(quien);
+  if(h(/^ (hola|buenas|hey|ey|holi|buenos dias) /))return()=>di(`${saludo()}, Pau. ¿Qué necesitas?`);
+  if(h(/(gracias|genial|perfecto|crack)/))return()=>di('A ti, Pau.');
+  return()=>HX.nose();
+}
+function aplicarNegocio(){
+  if(NEG!=='axia')return;
+  document.title='Axia · Sistema';S.vista='envios';S.tab='envios';
+  SECC.splice(0,SECC.length,['envios','Pendiente de enviar','send'],['clientes','Clientes','users'],['facturas','Presupuestos','doc'],['agenda','Agenda','clock']);
+  NOMBRE_SECC.envios='Pendiente de enviar';
+  SUGS.splice(0,SUGS.length,'¿Quién me falta por enviar papeles?','A Laura envíaselo ya','A Dani aún no le digas nada, que me lo quiero revisar');
+  const pon=(sel,txt)=>$$(sel).forEach(e=>e.textContent=txt);
+  pon('.marca b','Axia');pon('.marca small','Sistemas para empresas');pon('.mtop b','Axia');
+  pon('.usuario b','Pau');pon('.usuario small','Fundador');pon('.av','P');
+  pon('.asis p','Háblale: «¿Quién me falta por enviar papeles?»');
+  $$('.chat-cab small').forEach(e=>e.innerHTML='<span class="punto-ok"></span>Conectado a Axia');
+}
+
+/* =====================================================================
    PINTAR, GRÁFICOS Y CIFRAS
    ===================================================================== */
 function ir(v,p={},o={}){
@@ -1211,6 +1387,7 @@ const SI=/^ (si|vale|ok|okey|okay|adelante|dale|hazlo|claro|perfecto|venga|corre
 const NO=/^ (no|cancela\w*|espera|para|todavia no|mejor no|dejalo|ahora no) /;
 const SECC_RE=[['inicio',/ (inicio|panel principal|pantalla principal|dashboard|portada|principal) /],['clientes',/ clientes /],['impuestos',/ (impuestos?|plazos?|calendario fiscal|hacienda|modelos) /],['facturas',/ facturas /],['documentos',/ documentos /],['agenda',/ (agenda|calendario|citas) /],['informes',/ (informes?|estadisticas|graficos) /]];
 function interpretar(raw){
+  if(NEG==='axia')return interpretarAxia(norm(raw));
   const t=norm(raw),h=re=>re.test(t);let c=buscarCliente(t);const P=S.pend;
   if(!c&&h(SINGULAR))c=cliCtx();
   if(P&&P.tipo==='pedirCliente'){const c2=buscarCliente(t);if(c2){S.pend=null;return()=>H[P.accion](c2,(P.t||'')+t);}}
@@ -1487,7 +1664,7 @@ function initTele(){
   document.body.classList.add('tele','oscuro');Sfx.on=QS.get('sonido')!=='0';Habla.on=QS.get('voz')!=='0';
   const cod=QS.get('c')||sessionStorage.getItem('axia-cod')||String(Math.floor(1000+Math.random()*9000));sessionStorage.setItem('axia-cod',cod);
   const base=location.href.split('?')[0];
-  const MANDO=(location.host||"")+location.pathname.replace(/index.html$/,"")+"?modo=mando&c="+cod;
+  const MANDO=(location.host||"")+location.pathname.replace(/index.html$/,"")+"?modo=mando&c="+cod+(NEG==="axia"?"&negocio=axia":"");
   document.body.insertAdjacentHTML('beforeend',`<div class="tele-cod" id="teleCod"><span class="punto-ok" style="background:#86868b;box-shadow:none"></span><span id="teleCodTxt">Mando en el móvil: <b>${MANDO}</b></span></div>`);
   const pinta=(txt,ok)=>{$('#teleCodTxt').innerHTML=txt;$('#teleCod').classList.toggle('conectado',!!ok);const p=$('#teleCod .punto-ok');p.style.background=ok?'#34c759':'#86868b';};
   Canal.onEstado=e=>{if(e==='conectado')pinta('Móvil conectado',true);else if(e==='ocupado')pinta(`El código <b>${cod}</b> ya está abierto en otra pantalla`);else if(e==='local')pinta(`Código <b>${cod}</b> · solo en este ordenador (sin internet)`);else pinta(`Mando en el móvil: <b>${MANDO}</b>`);};
@@ -1496,7 +1673,7 @@ function initTele(){
     if(m.tipo==='escucha')Habla.callar();
     if(m.tipo==='hola'){pinta('Móvil conectado',true);toast('Móvil conectado','Ya puedes hablarle desde el móvil','mic');Canal.send({tipo:'respuesta',texto:'Conectado a la pantalla. ¡Háblame!'});}
   });
-  console.info('Mando:',base+'?modo=mando&c='+cod);
+  console.info('Mando:',base+'?modo=mando&c='+cod+(NEG==='axia'?'&negocio=axia':''));
   document.addEventListener('pointerdown',()=>Sfx.unlock(),{once:true});
   document.addEventListener('keydown',e=>{
     if(e.key==='/'&&!$('.tele-in')){e.preventDefault();const i=document.createElement('input');i.className='tele-in';i.placeholder='Escribe una orden y pulsa Enter (Esc para cerrar)';document.body.appendChild(i);i.focus();
@@ -1504,15 +1681,16 @@ function initTele(){
 }
 const vib=n=>{try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(n);}catch(e){}};
 function initMando(){
+  aplicarNegocio();
   document.body.classList.add('oscuro');$('#app').remove();$('#teleOrden').remove();
   const cod=QS.get('c')||localStorage.getItem('axia-mando-cod');
-  if(!cod){document.body.insertAdjacentHTML('beforeend',`<div class="mando"><div class="mando-cab"><div class="logo"><span class="gema"></span></div><div><b>Gestoría Roca</b><small>Mando del asistente</small></div></div>
+  if(!cod){document.body.insertAdjacentHTML('beforeend',`<div class="mando"><div class="mando-cab"><div class="logo"><span class="gema"></span></div><div><b>${MARCA}</b><small>Mando del asistente</small></div></div>
     <div class="mando-centro"><form class="codigo-pant" id="codForm"><div class="mando-dicho">Escribe el código<br>que sale en la pantalla</div><input id="codIn" inputmode="numeric" maxlength="4" autocomplete="off"><button class="btn" style="background:#f5f5f7;color:#0b0b0c">Conectar</button></form></div></div>`);
     $('#codForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#codIn').value.trim();if(/^\d{4}$/.test(v)){localStorage.setItem('axia-mando-cod',v);location.search='?modo=mando&c='+v;}});
     setTimeout(()=>$('#codIn').focus(),100);return;}
   localStorage.setItem('axia-mando-cod',cod);
   document.body.insertAdjacentHTML('beforeend',`<div class="mando">
-    <div class="mando-cab"><div class="logo"><span class="gema"></span></div><div><b>Gestoría Roca</b><small>Mando del asistente · ${cod}</small></div><div class="mando-est" id="mEst"><i></i><span>Conectando…</span></div></div>
+    <div class="mando-cab"><div class="logo"><span class="gema"></span></div><div><b>${MARCA}</b><small>Mando del asistente · ${cod}</small></div><div class="mando-est" id="mEst"><i></i><span>Conectando…</span></div></div>
     <div class="mando-centro"><div class="mando-dicho vacio" id="mDicho">Pulsa y háblale</div>
       <button class="mic-grande" id="mMic" ${Voz.ok?'':'disabled'}>${ic('mic')}</button>
       <div class="mando-resp" id="mResp"></div>
@@ -1533,6 +1711,7 @@ function initMando(){
    EVENTOS Y ARRANQUE
    ===================================================================== */
 function initApp(){
+  aplicarNegocio();
   if(QS.get('captura')==='1')document.body.classList.add('captura');
   if(MODO==='tele')initTele();
   if(MODO==='app'&&innerWidth>=1440&&QS.get('chat')!=='0')document.body.classList.add('con-chat');
@@ -1540,7 +1719,7 @@ function initApp(){
   const v0=QS.get('vista');if(v0&&VISTAS[v0]&&v0!=='ficha'&&v0!=='factura'){S.vista=v0;if(esMovil()){S.tab=v0;document.body.classList.remove('tab-asis');}}
   pintarNav();pintar();
   $('#sugs').innerHTML=SUGS.map(s=>`<button class="sug" data-ask="${esc(s)}">${esc(s)}</button>`).join('');
-  if(MODO==='app')colaOrden=di(`${saludo()}, Marta 👋 Soy tu asistente. Escríbeme o pulsa el micro y háblame.`,{espera:350,opc:[['¿Qué tengo hoy?'],['¿Quién me falta para el 303?']]});
+  if(MODO==='app')colaOrden=di(`${saludo()}, ${USUARIO} 👋 Soy tu asistente. Escríbeme o pulsa el micro y háblame.`,{espera:350,opc:NEG==='axia'?[['¿Quién me falta por enviar papeles?']]:[['¿Qué tengo hoy?'],['¿Quién me falta para el 303?']]});
   /* ?orden=Una orden|Otra orden → se ejecutan solas al abrir (para demos y capturas) */
   const ords=(QS.get('orden')||'').split('|').map(s=>s.trim()).filter(Boolean);
   if(ords.length)(async()=>{await pausa(900);for(const o of ords){await colaOrden;await pausa(700);preguntar(o,'url');}})();
