@@ -1726,7 +1726,7 @@ const Canal={rol:null,cod:null,bc:null,peer:null,conns:[],vistos:new Set(),onMsg
     try{this.bc=new BroadcastChannel('axia-roca-'+cod);this.bc.onmessage=e=>this.rec(e.data);}catch(e){}
     this.p2p();},
   rec(m){if(!m||m.de===this.rol||this.vistos.has(m.id))return;this.vistos.add(m.id);this.onMsg&&this.onMsg(m);},
-  send(m){if(!this.rol)return;m={...m,id:Math.random().toString(36).slice(2),de:this.rol};try{this.bc&&this.bc.postMessage(m);}catch(e){}this.conns.forEach(c=>{try{c.open&&c.send(m);}catch(e){}});},
+  send(m){if(!this.rol)return;if(this.rol==='tele')teleCanal(m);m={...m,id:Math.random().toString(36).slice(2),de:this.rol};try{this.bc&&this.bc.postMessage(m);}catch(e){}this.conns.forEach(c=>{try{c.open&&c.send(m);}catch(e){}});},
   set(e){this.estado=e;this.onEstado&&this.onEstado(e);},
   async p2p(){
     try{await cargarPeer();}catch(e){this.set('local');return;}
@@ -1747,17 +1747,53 @@ const Canal={rol:null,cod:null,bc:null,peer:null,conns:[],vistos:new Set(),onMsg
       p.on('disconnected',()=>{try{p.reconnect();}catch(e){}});
     }
   }};
-/* Hablarle al portátil sin mando: barra espaciadora → escucha una frase y la ejecuta (pensado para grabar la pantalla) */
+/* Frases del guion de Axia: en cuanto se reconocen, se envían sin esperar a que acabe el dictado (mando y portátil) */
+function rapida(t){if(NEG!=='axia')return null;const n=norm(t);
+  if(/ (manana|pasado manana|el lunes) /.test(n)&&/ (mir|vemos|hablamos)/.test(n))return SUGS[3];
+  if(/ laura /.test(n)&&/(envia|manda)/.test(n))return SUGS[1];
+  if(/(revis|repas)/.test(n)&&(/ (a ?dani|dany|danny|danni|dannie|daniel|tani|dan) /.test(n)||/ (no le digas|aun no|todavia no|o no) /.test(n)))return SUGS[2];
+  if(/(falta|queda)/.test(n)&&/ papeles /.test(n))return SUGS[0];
+  return null;}
+/* Hablarle al portátil sin mando (para grabar la pantalla): espacio una vez = micro abierto todo el rato; otra vez = cerrado.
+   Mientras la tele prepara la respuesta o habla, el micro se cierra; se abre otra vez 0,6 s después de que acabe la voz. */
+const TM={on:false,rec:null,hasta:0,quieto:null,ult:[],resp:new Set(),timer:null};
+function teleCanal(m){
+  if(m.tipo==='habla')TM.hasta=Date.now()+25000;
+  if(m.tipo==='calla')TM.hasta=Date.now()+600;
+  if(m.tipo==='respuesta'&&!String(m.texto||'').startsWith('Conectado')){TM.ult=[m.texto,...TM.ult].slice(0,2);TM.resp=new Set(norm(TM.ult.join(' ')).split(' ').filter(Boolean));}
+}
+function tmEco(t){const w=norm(t).split(' ').filter(x=>x.length>1);if(!w.length)return true;if(w.length>8)return false;
+  return w.filter(x=>TM.resp.has(x)).length/w.length>=.6;}
+function tmVivo(t){$('#teleOrden .mic').innerHTML=ic('mic');$('#teleDicho').textContent=t?'«'+t+'»':'Te escucho…';$('#teleResp').textContent='';$('#teleCard').innerHTML='';
+  $('#teleOrden').classList.add('on');clearTimeout(teleTimer);teleTimer=setTimeout(()=>$('#teleOrden').classList.remove('on'),9000);}
+function tmCierra(){clearTimeout(TM.quieto);const r=TM.rec;TM.rec=null;if(r){r.onresult=null;r.onend=null;try{r.abort();}catch(e){}}}
+function tmManda(t){tmCierra();TM.hasta=Date.now()+12000;
+  if(preguntar(t,'voz')===false){TM.hasta=Date.now()+150;$('#teleOrden').classList.remove('on');}}
+function tmAbre(){
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return;
+  const r=new R();r.lang='es-ES';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;let desde=0,ultimo='';
+  r.onresult=e=>{if(TM.rec!==r)return;
+    let txt='',fin=true;for(let i=desde;i<e.results.length;i++){txt+=' '+e.results[i][0].transcript;if(!e.results[i].isFinal)fin=false;}
+    txt=txt.replace(/\s+/g,' ').trim();if(txt.length<2)return;
+    const l=rapida(txt);if(l)return tmManda(l);
+    if(!tmEco(txt)){ultimo=txt;tmVivo(txt);}
+    const n=e.results.length;clearTimeout(TM.quieto);
+    TM.quieto=setTimeout(()=>{if(TM.rec!==r)return;desde=n;
+      if(tmEco(txt)){if(ultimo)$('#teleOrden').classList.remove('on');ultimo='';return;}
+      tmManda(txt);},fin?900:1400);};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){TM.on=false;tmCierra();toast('Sin permiso para el micro','Permite el micrófono en el navegador.','mic');}};
+  r.onend=()=>{if(TM.rec===r)TM.rec=null;};
+  TM.rec=r;try{r.start();}catch(e){TM.rec=null;}
+}
+function tmVigila(){if(!TM.on)return;
+  if(Date.now()<TM.hasta||Habla.hablando){if(TM.rec)tmCierra();return;}
+  if(!TM.rec)tmAbre();}
 function teleMic(){
   try{Sfx.unlock();}catch(e){}
   if(!Voz.ok){toast('El dictado no está disponible','Abre el sistema en Chrome o Edge para hablarle.','mic');return;}
-  if(Voz.activo){Voz.parar();return;}
-  document.body.classList.add('rec');Habla.callar();
-  let oido='';teleOrden('');$('#teleDicho').textContent='Te escucho…';
-  Voz.escuchar({
-    onInterim:t=>{oido=t;$('#teleDicho').textContent='«'+t+'»';clearTimeout(teleTimer);teleTimer=setTimeout(()=>$('#teleOrden').classList.remove('on'),9000);},
-    onFinal:t=>{if(preguntar(t,'voz')===false)$('#teleOrden').classList.remove('on');},
-    onFin:()=>{if(!oido.trim())$('#teleOrden').classList.remove('on');}});
+  if(TM.on){TM.on=false;tmCierra();$('#teleOrden').classList.remove('on');toast('Micro cerrado','Pulsa espacio para abrirlo otra vez','mic');return;}
+  document.body.classList.add('rec');Habla.callar();TM.on=true;TM.hasta=0;tmVivo('');
+  if(!TM.timer)TM.timer=setInterval(tmVigila,150);tmVigila();
 }
 function initTele(){
   document.body.classList.add('tele','oscuro');Sfx.on=QS.get('sonido')!=='0';Habla.on=QS.get('voz')!=='0';Habla.precargar();
@@ -1807,13 +1843,6 @@ function initMando(){
     if(m.tipo==='habla'&&E.on)sordo(true,25000);
     if(m.tipo==='calla'&&E.on&&E.sordo)sordo(true,800);
     if(m.tipo==='ignorado'&&E.on)sordo(true,150);});
-  /* Frases del guion de Axia: en cuanto se reconocen, se envían sin esperar a que acabe el dictado */
-  const rapida=t=>{if(NEG!=='axia')return null;const n=norm(t);
-    if(/ (manana|pasado manana|el lunes) /.test(n)&&/ (mir|vemos|hablamos)/.test(n))return SUGS[3];
-    if(/ laura /.test(n)&&/(envia|manda)/.test(n))return SUGS[1];
-    if(/(revis|repas)/.test(n)&&(/ (a ?dani|dany|danny|danni|dannie|daniel|tani|dan) /.test(n)||/ (no le digas|aun no|todavia no|o no) /.test(n)))return SUGS[2];
-    if(/(falta|queda)/.test(n)&&/ papeles /.test(n))return SUGS[0];
-    return null;};
   const enviar=t=>{t=t.trim();if(!t)return;const i=SUGS.indexOf(t);if(i>=0)G.idx=i+1;const d=$('#mDicho');d.textContent=`«${t}»`;d.classList.remove('vacio');$('#mResp').textContent='…';Canal.send({tipo:'orden',texto:t});vib(12);};
 
   /* «Grabar mi voz» (11/12): el móvil graba tu voz mientras le hablas, para el reel (Pau no tiene micro aparte).
