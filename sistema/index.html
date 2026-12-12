@@ -510,6 +510,7 @@ body.tele .app{grid-template-columns:248px minmax(0,1fr)}
 body.tele .toasts{top:24px;bottom:auto}
 .tele-cod{position:fixed;bottom:16px;right:20px;z-index:85;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:20px;background:rgba(24,24,27,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#c7c7cc;font-size:12.5px;box-shadow:inset 0 0 0 1px #2a2a2e;transition:opacity .5s}
 .tele-cod b{color:#fff;letter-spacing:.01em}
+body.rec,body.rec *{cursor:none!important}body.rec .tele-cod{display:none!important}
 .tele-cod.conectado{opacity:.35}
 .tele-cod.conectado:hover{opacity:1}
 .tele-in{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:90;width:520px;height:48px;border-radius:14px;border:0;padding:0 18px;background:#1b1b1e;color:#fff;box-shadow:0 0 0 1px #333,0 20px 50px rgba(0,0,0,.5);outline:0;font-size:15px}
@@ -1420,7 +1421,7 @@ async function di(texto,{card='',opc=[],ver=null,espera}={}){
 function preguntar(texto,origen){
   texto=String(texto||'').trim();if(!texto)return;
   if(MODO==='tele'&&NEG==='axia'){const g=interpretar(texto);
-    if(g&&g.nose&&norm(texto).split(' ').filter(Boolean).length<5){Canal.send({tipo:'ignorado',texto});return;}}
+    if(g&&g.nose&&norm(texto).split(' ').filter(Boolean).length<5){Canal.send({tipo:'ignorado',texto});return false;}}
   Habla.callar();porVoz=Habla.on||origen==='voz';
   if(MODO==='tele')teleOrden(texto);
   else{if(esMovil()&&S.tab!=='asis')cambiarTab('asis');else if(!esMovil()&&!document.body.classList.contains('con-chat'))abrirChat(true);msgYo(texto);}
@@ -1746,6 +1747,18 @@ const Canal={rol:null,cod:null,bc:null,peer:null,conns:[],vistos:new Set(),onMsg
       p.on('disconnected',()=>{try{p.reconnect();}catch(e){}});
     }
   }};
+/* Hablarle al portátil sin mando: barra espaciadora → escucha una frase y la ejecuta (pensado para grabar la pantalla) */
+function teleMic(){
+  try{Sfx.unlock();}catch(e){}
+  if(!Voz.ok){toast('El dictado no está disponible','Abre el sistema en Chrome o Edge para hablarle.','mic');return;}
+  if(Voz.activo){Voz.parar();return;}
+  document.body.classList.add('rec');Habla.callar();
+  let oido='';teleOrden('');$('#teleDicho').textContent='Te escucho…';
+  Voz.escuchar({
+    onInterim:t=>{oido=t;$('#teleDicho').textContent='«'+t+'»';clearTimeout(teleTimer);teleTimer=setTimeout(()=>$('#teleOrden').classList.remove('on'),9000);},
+    onFinal:t=>{if(preguntar(t,'voz')===false)$('#teleOrden').classList.remove('on');},
+    onFin:()=>{if(!oido.trim())$('#teleOrden').classList.remove('on');}});
+}
 function initTele(){
   document.body.classList.add('tele','oscuro');Sfx.on=QS.get('sonido')!=='0';Habla.on=QS.get('voz')!=='0';Habla.precargar();
   const cod=QS.get('c')||sessionStorage.getItem('axia-cod')||String(Math.floor(1000+Math.random()*9000));sessionStorage.setItem('axia-cod',cod);
@@ -1762,6 +1775,7 @@ function initTele(){
   console.info('Mando:',base+'?modo=mando&c='+cod+(NEG==='axia'?'&negocio=axia':''));
   document.addEventListener('pointerdown',()=>Sfx.unlock(),{once:true});
   document.addEventListener('keydown',e=>{
+    if(e.code==='Space'&&!$('.tele-in')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){e.preventDefault();if(!e.repeat)teleMic();return;}
     if(e.key==='/'&&!$('.tele-in')){e.preventDefault();const i=document.createElement('input');i.className='tele-in';i.placeholder='Escribe una orden y pulsa Enter (Esc para cerrar)';document.body.appendChild(i);i.focus();
       i.addEventListener('keydown',ev=>{if(ev.key==='Enter'){preguntar(i.value,'tele');i.remove();}if(ev.key==='Escape')i.remove();});}});
 }
