@@ -168,7 +168,7 @@
   const GIRO = window.AXIA_MAC_GIRO;
   const MAC = { ancho: GIRO.ancho, alto: GIRO.alto, esquinas: GIRO.esquinas[0] };
   const ULTIMO_GIRO = GIRO.esquinas.length - 1;
-  const rutaGiro = (i) => (window.AXIA_GIRO_IMGS ? window.AXIA_GIRO_IMGS[i] : `img/giro-${String(i).padStart(3, '0')}.webp?v=202612151005`);
+  const rutaGiro = (i) => (window.AXIA_GIRO_IMGS ? window.AXIA_GIRO_IMGS[i] : `img/giro-${String(i).padStart(3, '0')}.webp?v=202612151146`);
   let esquinasActuales = MAC.esquinas;
   const seccionArq = $('#arquitectura');
   const mac = $('#mac');
